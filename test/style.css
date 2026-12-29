@@ -7,7 +7,7 @@ html { scroll-padding-top: 74px; scroll-behavior: smooth }
 [data-w=pool] { --bg: #70aaa5; --page: #f4fbfa; --ink: #0d2423; --bar: #b3dcd7; --tab: #d8efec; --tab2: #ecf8f6; --foot: #e2f3f1; --line: #aacac6; --dim: #47615f; --link: #005f8a; --key: #12867c; --sel: #9fdcd4; --fill: #bfe6e0; --fill2: #6ecfc2; --mark: #3f8f89 }
 [data-w=yard] { --bg: #38274c; --page: #221930; --ink: #efe2da; --edge: #0b0611; --bar: #463058; --tab: #5a4070; --tab2: #6c4f84; --foot: #2b2039; --line: #4d3a61; --dim: #b7a5ba; --link: #ffc07a; --seen: #eaa9dd; --red: #ff9f91; --field: #1a1226; --fline: #6d5680; --ph: #8f7d98; --key: #ffb35c; --sel: #7a5230; --fill: #4d3560; --fill2: #a8672f; --good: #a5dc6b; --bad: #e6a65f; --mark: #d98b47; --cs: dark }
 body { position: relative; margin: 0; color: var(--ink); font: 13px/1.5 Verdana, "DejaVu Sans", Geneva, sans-serif; color-scheme: var(--cs) }
-html { background: var(--bg) }
+html { background: var(--bg); overscroll-behavior-x: none; touch-action: pan-y pinch-zoom }
 .tint { transition: background-color 1.1s }
 #bgs, #bgs i { position: absolute; inset: 0 }
 #bgs { z-index: -1; overflow: hidden }
@@ -120,7 +120,7 @@ form { margin-bottom: 14px }
 .cart .shell { inset: 0; width: 100%; height: 100% }
 
 /* шапка */
-#stage { position: relative; height: 430px; overflow: hidden; background: #8fb0d2; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+#stage { position: relative; height: 430px; overflow: hidden; overflow: clip; background: #8fb0d2; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
 #zoom, #view, .place, #flash, #fx { position: absolute; inset: 0 }
 .place { visibility: hidden }
 .place.on { visibility: visible }
@@ -143,9 +143,9 @@ form { margin-bottom: 14px }
 @keyframes tv { to { background-position: 17px 31px, 23px 11px } }
 #count { position: absolute; left: 8px; bottom: 6px; z-index: 3; margin: 0; color: #fff; font-size: 11px; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none }
 [data-w=pool] #count, [data-w=yard] #count { display: none }
-#wins { position: absolute; z-index: 1 }
+#wins { position: absolute; z-index: 1; pointer-events: none }
 #wins i { position: absolute; overflow: hidden; visibility: hidden }
-#wins i.show { visibility: visible }
+.on #wins i.show { visibility: visible }
 
 /* клеверы вместо лайков, опросы, девлог */
 .under { display: flex; align-items: center; gap: 4px; margin-top: 4px }
@@ -181,7 +181,7 @@ form { margin-bottom: 14px }
 /* свет выключен */
 #page { position: relative; overflow: clip }
 .switch { width: 62px; height: 62px; padding: 0; border: 0; background: url(switch.webp) 0 0/600% 100% no-repeat; cursor: pointer; -webkit-tap-highlight-color: transparent }
-#lamp { position: absolute; right: 2px; top: 8px; z-index: 2; filter: drop-shadow(2px 4px 3px #0006) }
+#lamp { position: absolute; right: 2px; top: 8px; z-index: 4; filter: drop-shadow(2px 4px 3px #0006) }
 .admin #f-news { margin-top: 30px }
 #dark { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; display: none; will-change: transform }
 #dark.out { background: #020203 }
@@ -190,6 +190,8 @@ form { margin-bottom: 14px }
 .night #back { display: block }
 
 #cols { padding-bottom: 30px }
+#news-list > :first-child .body::before { content: ""; float: right; width: 68px; height: 50px }
+
 /* вода, снег и люди */
 #voda { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
 #raft { position: absolute; pointer-events: none }
@@ -211,6 +213,14 @@ form { margin-bottom: 14px }
 #girl .h0 { fill: #ff4a3d88 } #girl .h1 { fill: #ffd23c88; animation-delay: -.8s } #girl .h2 { fill: #45d15a88; animation-delay: -1.6s } #girl .h3 { fill: #4aa8ff88; animation-delay: -2.4s }
 @keyframes gir { from { opacity: .08 } to { opacity: .85 } }
 #here { position: absolute; right: 8px; bottom: 6px; z-index: 3; margin: 0; color: #fff; font-size: 11px; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none }
+
+/* сугробы */
+#sneg { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; pointer-events: none }
+#sneg canvas, .t > canvas, #menu a > canvas, #lamp > canvas, #door > canvas { position: absolute; left: 0; top: 0; pointer-events: none }
+#vozduh { position: fixed; inset: 0; z-index: 8; pointer-events: none }
+#menu a { position: relative }
+[data-w=night] .t > canvas, [data-w=yard] .t > canvas, [data-w=night] #door > canvas { filter: brightness(.78) }
+.night #sneg, .night #vozduh { opacity: 1 }
 
 /* страница игры */
 [hidden] { display: none !important }

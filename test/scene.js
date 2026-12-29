@@ -400,6 +400,7 @@ function frame(ms){
   for(const t of things)step(t,dt,now);
   paint(dt,now);
 }
+st.addEventListener('scroll',()=>{st.scrollTop=st.scrollLeft=0}); // старые браузеры умеют сдвинуть картинку, возвращаем
 place();seed();if(pull.field)poliana(pull.field);
 const sizer=new ResizeObserver(()=>{place();seed()});sizer.observe(st);
 let seen=true;new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe(st);
