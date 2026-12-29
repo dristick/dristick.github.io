@@ -88,7 +88,7 @@ const things=T.map((d,n)=>{
   e.onpointermove=v=>{
     if(!g)return;const dx=v.clientX-g.px,dy=v.clientY-g.py;if(Math.hypot(dx,dy)>8)moved=true;if(!moved)return;
     t.held=true;e.style.zIndex=5;const x=g.ox+dx,y=g.oy+dy,q=Math.max(.004,(v.timeStamp-g.t)/1000);g.t=v.timeStamp;
-    t.va+=(x-t.x)*.5;t.vx+=((x-t.x)/q-t.vx)*.5;t.vy+=((y-t.y)/q-t.vy)*.5;t.x=x;t.y=y};
+    t.va+=(x-t.x)*(t.g?.16:.5);t.vx+=((x-t.x)/q-t.vx)*.5;t.vy+=((y-t.y)/q-t.vy)*.5;t.x=x;t.y=y};
   e.onpointerup=e.onpointercancel=v=>{if(g&&t.held&&v.timeStamp-g.t>90)t.vx=t.vy=0;if(t.held&&t.g)t.floor=Math.max(0,Math.min(t.y,vh-t.cy-t.h*.45));g=null;t.held=false;e.style.zIndex=''};
   e.onclick=v=>{if(moved){v.preventDefault();moved=false;return}if(d.act){v.preventDefault();d.act(t)}};
   e.ondragstart=()=>false;
@@ -97,14 +97,14 @@ const things=T.map((d,n)=>{
 function size(t){const p=t.p,o=phone?0:3,r=R[t.k];let w=p[o+2]*S;const full=w;if(t.letter>=0)w=w/NW*LH*r;t.w=w;t.h=w/r;t.cx=p[o]/100*vw+(t.ax||0)*full;t.cy=p[o+1]/100*vh;if(phone&&t.k==='radio'&&world().id==='pool')t.cy=vh*.885;if(t.hat)t.cy=Math.max(t.cy,t.h*.57+5);Object.assign(t.i.style,{width:w+'px',height:t.h+'px'});t.e.style.width=w+'px';}
 function move(t,dt){
   if(!t.g||world().id==='pool'){ // клевер и буквы на пружинке, в бассейне вещи плавают
-    const k=t.g?14:60,f=Math.exp(-dt*(t.g?1.6:5));t.vx+=-t.x*k*dt;t.vy+=-t.y*k*dt;t.vx*=f;t.vy*=f;t.x+=t.vx*dt;t.y+=t.vy*dt;t.floor=0;return}
+    const k=t.g?11:60,f=Math.exp(-dt*(t.g?4.6:5));t.vx+=-t.x*k*dt;t.vy+=-t.y*k*dt;t.vx*=f;t.vy*=f;t.x+=t.vx*dt;t.y+=t.vy*dt;t.floor=0;return}
   const fl=t.floor||0;
   if(t.y<fl||t.vy<0)t.vy+=2300*dt;
   t.x+=t.vx*dt;t.y+=t.vy*dt;
   const a=t.w*.4-t.cx,b=vw-t.w*.4-t.cx;if(t.x<a||t.x>b){t.x=Math.max(a,Math.min(b,t.x));t.va-=t.vx*.4;t.vx*=-.5;if(Math.abs(t.vx)>80)sfx('thud')}
   if(t.y>=fl){t.y=fl;
-    if(t.vy>150){t.jelly=Math.min(1.1,t.vy/1100);sfx('thud');dust(t.cx+t.x,t.cy+t.y+t.h*.45,Math.min(16,t.vy/70|0));t.vy*=-.34;t.vx*=.7}
-    else{t.vy=0;t.vx*=Math.exp(-dt*9)}}
+    if(t.vy>150){t.jelly=Math.min(1,t.vy/1300);sfx('thud');dust(t.cx+t.x,t.cy+t.y+t.h*.45,Math.min(16,t.vy/70|0));t.vy*=-.16;t.vx*=.45}
+    else{t.vy=0;t.vx*=Math.exp(-dt*14)}}
 }
 // буква крутится вокруг своей оси и всегда возвращается лицом
 let allT=0;
@@ -119,6 +119,7 @@ function step(t,dt,now){
   const amp=!calm&&t.g&&world().id==='pool'?3:0;
   const bx=calm?0:Math.sin(now*.5+t.ph*2)*amp*.4,by=Math.sin(now*.8+t.ph)*amp;
   if(t.spin){ // полный оборот примерно за 8 секунд, пальцем можно раскрутить
+    if(t.va>5000&&!t.hot){t.hot=true;dispatchEvent(new CustomEvent('raskrut',{detail:t.e}))}else if(t.va<900)t.hot=false;
     if(!t.held)t.va+=((calm?0:46)-t.va)*Math.min(1,dt*1.1);const edge=1+1.6*Math.sin(t.ang*Math.PI/180)**6;t.ang+=t.va*dt*(t.held?3:edge);
     const st=360/t.spin,u=(((t.ang/st)%t.spin)+t.spin)%t.spin,f=Math.round(u)%t.spin;let rest=(u-Math.round(u))*st;
     if(f!==t.f){t.f=f;t.i.style.backgroundPosition=`${f%9/8*100}% ${(f/9|0)/7*100}%`}
@@ -130,16 +131,16 @@ function step(t,dt,now){
     if(f!==t.f){t.f=f;t.i.style.backgroundPosition=`${f%6/5*100}% ${(f/6|0)/3*100}%`}
     pose(t,(u-q)*15,now,dt,0,0);return}
   const goal=0; // стоят спокойно, пока не тронешь
-  t.va+=(goal-t.ang)*dt*9;t.va*=Math.exp(-dt*3.2);t.ang+=t.va*dt*3;t.ang=Math.max(-t.a,Math.min(t.a,t.ang));
+  t.va+=(goal-t.ang)*dt*14;t.va*=Math.exp(-dt*13);t.ang+=t.va*dt*3;t.ang=Math.max(-15,Math.min(15,t.ang));
   // кадр рендера + доворот между кадрами
   const u=(t.ang/t.a+1)*8,f=Math.max(0,Math.min(16,Math.round(u))),rest=(u-f)*t.a/8;
   if(t.k&&f!==t.f){t.f=f;t.i.style.backgroundPosition=`${f%4/3*100}% ${(f>>2)*25}%`}
   pose(t,t.k?rest:t.ang,now,dt,bx,by);
 }
 function pose(t,rot,now,dt,bx,by){
-  t.jelly*=Math.exp(-dt*2.6);const j=calm?0:Math.sin(now*26)*t.jelly*.16;
+  t.jelly*=Math.exp(-dt*(t.g?7:2.6));const j=calm?0:Math.sin(now*26)*t.jelly*(t.g?.035:.16);
   const shake=t.playing&&!calm?Math.sin(now*17)*1.1:0;
-  t.i.style.transform=`perspective(900px) rotateY(${rot.toFixed(2)}deg) rotateZ(${(shake+Math.max(-14,Math.min(14,t.vx*.012))).toFixed(2)}deg) scale(${(1+j).toFixed(3)},${(1-j).toFixed(3)})`;
+  t.i.style.transform=`perspective(900px) rotateY(${rot.toFixed(2)}deg) rotateZ(${(shake+(t.g?(t.tilt=(t.tilt||0)+((t.held?Math.max(-4,Math.min(4,t.vx*.004)):0)-(t.tilt||0))*Math.min(1,dt*9)):Math.max(-14,Math.min(14,t.vx*.012)))).toFixed(2)}deg) scale(${(1+j).toFixed(3)},${(1-j).toFixed(3)})`;
   if(t.s){const h=Math.max(0,(t.floor||0)-t.y);t.s.style.transform=`translateY(${h.toFixed(1)}px) scale(${(1/(1+h/160)).toFixed(3)})`}
   if(t.pop<1)t.pop=Math.min(1,t.pop+dt*1.6);t.e.style.opacity=Math.max(0,t.pop);const q=1;
   t.e.style.transform=`translate(${(t.cx-t.w/2+t.x+bx+sx*(t.g?7:3)).toFixed(1)}px,${(t.cy-t.h/2+t.y+by+sy*(t.g?4:2)).toFixed(1)}px) scale(${t.pop<1?q.toFixed(3):1})`;
@@ -192,40 +193,8 @@ function extras(dt,now){
 }
 function shoot(x,y){star={x,y,t:0};sfx('star')}
 
-// ---- клеверы на холме, поляна одна на всех
-let field=[],mine=[],total=0,shade=null;
-function leafs(){ // уменьшенные листики заранее, днём и ночью, чтобы не тормозило
-  const m=q=>{const k=el('canvas',{width:61,height:71}),g=k.getContext('2d');g.filter=q;g.drawImage(leaf,0,0,61,71);return k};
-  shade={day:m('none'),night:m('brightness(.5) saturate(.8)')};
-}
-const born=(p,t)=>({x:p[0],y:p[1],w:p[2],r:p[3]*Math.PI/180,t,key:p.join()});
-// сервер прислал поляну: новые вырастают на глазах
-window.poliana=f=>{
-  const was=new Map(field.concat(mine).map(p=>[p.key,p])),first=!field.length,now=performance.now();
-  field=f.c.map((p,i)=>was.get(p.join())||born(p,first?now+300+Math.random()*1400:now+i*90));
-  field.sort((a,b)=>a.y-b.y);total=f.n;mine=mine.filter(p=>!f.c.some(q=>q.join()===p.key)&&now-p.t<9e4);count();
-};
-function count(){const n=total+mine.length;$('count').textContent=n?'на поляне '+n+' '+plural(n,'клевер','клевера','клеверов'):''}
-function meadow(now){
-  if(!shade){if(!leaf.complete||!leaf.naturalWidth)return;leafs()}
-  const id=world().id,k=shade[id];if(!k)return;const ms=performance.now(),[X,Y,s]=hill;
-  fx.globalAlpha=busy?Math.max(0,1-(ms-goT)/500):Math.min(1,(ms-goT)/900);
-  for(const l of[field,mine])for(const p of l){
-    const t=(ms-p.t)/600;if(t<=0)continue;
-    // вылезает из травы с подпрыгом
-    const g=t>=1||calm?1:1+Math.pow(2,-9*t)*Math.sin((t*9-.75)*2.09)*1,x=X+p.x*s,y=Y+p.y*s;if(x<-40||x>vw+40)continue;
-    const w=p.w*s*g,h=w*71/61;fx.save();fx.translate(x,y);fx.rotate(p.r+(calm?0:Math.sin(now*1.7+p.x*.05)*.07));fx.drawImage(k,-w*.62,-h*.96,w,h);fx.restore();
-  }
-  fx.globalAlpha=1;
-}
-function grow(x,y){
-  const X=(x-hill[0])/hill[2],Y=(y-hill[1])/hill[2],e=X/HILL.W*20,i=Math.floor(e),k=EDGE[i]+(EDGE[i+1]-EDGE[i])*(e-i);if(!(Y>k+4))return false;
-  const p=[X|0,Y|0,Math.round((42+(Y-k)*.16)*(phone?1.15:1)*(.8+rnd()*.4)),Math.round(rnd()*30-8)];
-  const n=born(p,performance.now());mine.push(n);dust(x,y,6);sfx('pop');count();
-  // не приняли, значит вянет
-  if(works)ask('/field','POST',{x:p[0],y:p[1],w:p[2],r:p[3]}).catch(e=>{mine=mine.filter(q=>q!==n);count();say(x,y-20,e.message)});
-  return true;
-}
+// где на картинке начинается холм
+function onHill(x,y){const X=(x-hill[0])/hill[2],Y=(y-hill[1])/hill[2],e=X/HILL.W*20,i=Math.max(0,Math.min(19,Math.floor(e))),k=EDGE[i]+(EDGE[i+1]-EDGE[i])*(e-i);return Y>k+4}
 
 // ---- окна
 let wins=[],winK='';
@@ -250,10 +219,13 @@ function flip(w,mine){w.on=!w.on;if(w.on)w.n=rnd()*3|0;look(w);if(mine){sfx('cli
 // ---- тык по картинке
 $('view').addEventListener('click',v=>{
   if(v.target.closest('button')||busy)return;const r=st.getBoundingClientRect(),x=v.clientX-r.left,y=v.clientY-r.top,id=world().id;
-  if(id==='day'||id==='night'){if(grow(x,y))return;if(id==='night')shoot(x,y);else if(!plane){plane={x,y,t:0,a:0};sfx('paper')}return}
+  if(fl.length&&!fl[0].out){const f=fl.find(f=>Math.hypot(f.x-x,f.y-y)<20);if(f){dispatchEvent(new CustomEvent('svetlyak',{detail:{x:f.x,y:f.y}}));f.x+=rnd()*160-80;f.y-=50+rnd()*40;sfx('star');return}}
+  if(plane&&Math.hypot(plane.x-x,plane.y-y)<(phone?30:34)){dispatchEvent(new CustomEvent('samolet',{detail:{x,y}}));plane=null;sfx('paper');dust(x,y,8);return}
+  if(id==='day'||id==='night'){if(onHill(x,y)){dust(x,y,5);sfx(ny?'snow':'pop');return}if(id==='night')shoot(x,y);else if(!plane){plane={x,y,t:0,a:0};sfx('paper')}return}
   if(id==='pool'){
     const p=pic.pool,u=(x-p[0])/p[2],w=(y-p[1])/p[3],D=phone?[.72,.65,.97,.75]:[.585,.645,.69,.76];
-    if(u>D[0]&&u<D[2]&&w>D[1]&&w<D[3]){say(x,y-22,'кря');sfx('quack');voda.quack();dispatchEvent(new CustomEvent('krya',{detail:{x:p[0]+(D[0]+D[2])/2*p[2],y:p[1]+D[3]*p[3]}}));drop(p[0]+(D[0]+D[2])/2*p[2],p[1]+D[3]*p[3],1.1);return}
+    const U=$('utka')?.getBoundingClientRect();
+    if(U&&v.clientX>U.left-8&&v.clientX<U.right+8&&v.clientY>U.top-8&&v.clientY<U.bottom+6){say(x,y-22,'кря');sfx('quack');voda.quack();dispatchEvent(new CustomEvent('krya',{detail:{x:p[0]+(D[0]+D[2])/2*p[2],y:p[1]+D[3]*p[3]}}));drop(p[0]+(D[0]+D[2])/2*p[2],p[1]+D[3]*p[3],1.1);return}
     if(water(x,y)){drop(x,y,1);dust(x,y,5);sfx('drop')}return}
   const p=pic.yard,u=(x-p[0])/p[2],w=(y-p[1])/p[3];let best=null,bd=1;
   for(const q of wins){const c=q.r,m=Math.max(Math.abs(u-(c[2]+c[4])/2)/(c[4]-c[2]),Math.abs(w-(c[3]+c[5])/2)/(c[5]-c[3]));if(m<.8&&m<bd){bd=m;best=q}}
@@ -270,7 +242,7 @@ function paint(dt,now){
     if(id!=='pool'){const z=.4+p.r;p.y+=dt*z*62;p.x+=dt*(Math.sin(now*.7+p.p)*16-12*z);if(p.y>vh+6){p.y=-6;p.x=rnd()*(vw+60)}if(p.x<-6)p.x=vw+6;fx.globalAlpha=.35+p.r*.6;fx.fillStyle='#fff';fx.beginPath();fx.arc(p.x,p.y,.9+z*1.5,0,7);fx.fill()}
   }
   if(id==='pool')voda.draw(now);
-  meadow(now);flies(dt,now);extras(dt,now);
+  flies(dt,now);extras(dt,now);
   fx.imageSmoothingEnabled=true;fx.imageSmoothingQuality='high';fx.globalAlpha=1;
   for(let i=rain.length;i--;){const p=rain[i];p.vy+=620*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;if(p.y>vh+60){rain.splice(i,1);continue}fx.save();fx.translate(p.x,p.y);fx.rotate(p.a);fx.scale(p.s,p.s);fx.drawImage(leaf,-30,-35);fx.restore()}
 }
@@ -386,7 +358,7 @@ function sfx(k){
 const PENTA=[60,62,64,67,69,72,74,76];
 function note(i){if(playing)tone(hz(PENTA[i]+12),ac.currentTime,1.1,.09,'triangle',3600)}
 window.sfx=sfx;
-window.scena={tv:()=>things.find(t=>t.tv),vw:()=>vw,vh:()=>vh};
+window.scena={tv:()=>things.find(t=>t.tv),vw:()=>vw,vh:()=>vh,door:()=>door,playing:()=>playing,radio:()=>things.find(t=>t.k==='radio')};
 
 // ---- запуск
 addEventListener('pointermove',e=>{const r=st.getBoundingClientRect(),ox=ptr.x,was=ptr.on;ptr={x:e.clientX-r.left,y:e.clientY-r.top,on:true};
@@ -396,6 +368,7 @@ addEventListener('pointermove',e=>{const r=st.getBoundingClientRect(),ox=ptr.x,w
 addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')ptr.on=false});
 document.documentElement.addEventListener('pointerleave',()=>{ptr.on=false});
 let last=0,over=null;
+if(/-test/.test(SERVER)){window.__plane=()=>plane&&[plane.x+st.getBoundingClientRect().left,plane.y+st.getBoundingClientRect().top];window.__fly=()=>[fl[0].x+st.getBoundingClientRect().left,fl[0].y+st.getBoundingClientRect().top]}
 function frame(ms){
   requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/1000||.016),now=ms/1000;last=ms;if(document.hidden||!seen)return;
   const gx=calm?0:ptr.on?(ptr.x/vw-.5)*2:0,gy=calm?0:ptr.on?(ptr.y/vh-.5)*2:0;
@@ -405,7 +378,7 @@ function frame(ms){
   paint(dt,now);
 }
 st.addEventListener('scroll',()=>{st.scrollTop=st.scrollLeft=0}); // старые браузеры умеют сдвинуть картинку, возвращаем
-place();seed();if(pull.field)poliana(pull.field);
+place();seed();
 const sizer=new ResizeObserver(()=>{place();seed()});sizer.observe(st);
 let seen=true;new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe(st);
 requestAnimationFrame(frame);

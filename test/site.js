@@ -377,7 +377,6 @@ async function pull() {
   try {
     var j = await ask('/');
     own = j.news; polls = j.polls; dev = j.dev; likes = j.likes;
-    if (window.poliana) poliana(j.field); else pull.field = j.field;
     var posts = j.items.filter(function (n) { return FROM[n.src] && /^https:\/\//.test(n.url) });
     // если телега молчит, пусть остаются запасные посты
     live = posts.some(function (n) { return n.src === 'tg' }) ? posts : posts.concat(LENTA_OLD);
@@ -586,11 +585,6 @@ byId('f-dev').onsubmit = async function (e) {
     if (f) d.pic = await squeeze(f);
     dev.unshift(await ask('/dev', 'POST', d)); byId('dev-text').value = ''; byId('dev-pic').value = ''; msg.textContent = 'готово'; drawDev();
   } catch (x) { msg.textContent = 'не вышло: ' + x.message }
-};
-
-byId('field-clear').onclick = async function () {
-  if (!confirm('Убрать все клеверы с поляны? Вернуть не получится.')) return;
-  try { await ask('/field', 'DELETE'); if (window.poliana) poliana({n: 0, c: []}); pull() } catch (x) { alert(x.message) }
 };
 
 // ---- вход для меня
