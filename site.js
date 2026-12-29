@@ -204,7 +204,7 @@ function killer(what, id, box, then) {
 
 // ---- клеверы вместо лайков, завядшие вместо дизлайков
 
-var likes = {}, liked = keep('liked'); // likes: сколько за и против, liked: как голосовал я, 1 или -1
+var likes = {}, liked = keep('likes'); // likes: сколько за и против, liked: как голосовал я, 1 или -1
 
 function rate(id) {
   var box = make('div', {className: 'under'}), wait = false;
@@ -214,7 +214,7 @@ function rate(id) {
     if (v) n[v > 0 ? 0 : 1]++;
     likes[id] = n;
     if (v) liked[id] = v; else delete liked[id];
-    keep('liked', liked); show();
+    keep('likes', liked); show();
   }
   function show() { up.show(); down.show() }
   function button(v) {
