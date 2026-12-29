@@ -295,7 +295,7 @@ var dev = [];
 
 // готовность: клевер наливается зелёным снизу вверх
 function filled(done) {
-  var top = make('i'), cut = function (d) { return 'inset(' + (100 - d) + '% 0 0 0)' };
+  var top = make('i'), cut = function (d) { return 'inset(' + (80 - d * .8) + '% 0 0 0)' }; // ниже 80% стебель, он зелёный всегда
   top.style.clipPath = cut(done);
   filled.play = function () { if (!calm) top.animate([{clipPath: cut(0)}, {clipPath: cut(done)}], {duration: 500 + done * 9, easing: 'cubic-bezier(.3,.9,.4,1)'}) };
   return make('i', {}, top);
