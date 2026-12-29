@@ -245,8 +245,8 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 if (TIKTOK) (function () {
   var url = 'https://www.tiktok.com/@' + TIKTOK;
   byId('news-end').append(make('div', {className: 'post news'}, make('div', {className: 'from'}, icon({src: 'tt', url: url})),
-    make('div', {className: 'body'}, make('b', {className: 'd', textContent: 'TikTok'}), make('a', {href: url, target: '_blank', rel: 'noopener', textContent: 'видосы в тиктоке'}))),
-    make('iframe', {id: 'tt', src: 'https://www.tiktok.com/embed/@' + TIKTOK, title: 'TikTok', loading: 'lazy', height: 480}));
+    make('div', {className: 'body'}, make('b', {className: 'd', textContent: 'TikTok'}), make('a', {href: url, target: '_blank', rel: 'noopener', textContent: TIKTOK_VIDEO ? 'мой тикток' : 'мой тикток, видосы скоро будут'}))));
+  if (TIKTOK_VIDEO) byId('news-end').append(make('iframe', {id: 'tt', src: 'https://www.tiktok.com/embed/@' + TIKTOK, title: 'TikTok', loading: 'lazy', height: 480}));
 })();
 
 function commentBox(c) {
