@@ -54,7 +54,7 @@ const T=[
   {k:'clover',spin:72,p:[12,15,72,8,18,96],a:42,label:'Клевер',act:e=>burst(e)},
   ...NICK.map(([c,w],i)=>{const o={k:'n-'+c,letter:i,cols:6,rows:4,ax:(nx0+w/2)/NW-.5,p:[61,15,238,33,18,336],a:0,label:'dristick'};nx0+=w-3;return o}),
   {k:'tv',p:[17,69,88,14.5,64,132],a:38,g:1,label:'YouTube',url:'https://www.youtube.com/@dristidev16'},
-  {k:'cart',p:[43,84,68,33,79,100],a:38,g:1,label:'Игры',act:()=>byId('games').scrollIntoView({behavior:calm?'auto':'smooth'})},
+  {k:'cart',p:[43,84,68,33,79,100],a:38,g:1,label:'Игры',act:()=>goTab('games')},
   {k:'radio',p:[81,81,100,84,74,140],a:34,g:1,label:'Радио',act:t=>radio(t)},
 ];
 let ptr={x:0,y:0,on:false}, sx=0, sy=0;
@@ -269,7 +269,7 @@ bob.onclick=()=>{
   if(!bob.classList.contains('up'))return;
   bob.classList.add('run');bob.classList.remove('up');sfx('thud');bobN++;
   if(bobN%3===0){ // поймал три раза
-    setTimeout(()=>{$('big').classList.add('on');sfx('growl');setTimeout(()=>{$('big').classList.remove('on');byId('games').scrollIntoView({behavior:calm?'auto':'smooth'})},1700)},700);bobSoon(14000)
+    setTimeout(()=>{$('big').classList.add('on');sfx('growl');setTimeout(()=>{$('big').classList.remove('on');goTab('games')},1700)},700);bobSoon(14000)
   }else bobSoon(3000+rnd()*2500);
   setTimeout(()=>{bob.classList.remove('run');bobAt(...geo)},260);
 };
@@ -314,6 +314,7 @@ function sfx(k){
   if(k==='boing'){tone(520,t,.4,.08);tone(780,t+.07,.5,.06)}
   if(k==='thud')tone(70,t,.5,.4,'sine',300);
   if(k==='pop'){tone(330+rnd()*60,t,.09,.12,'sine',3000);tone(660+rnd()*200,t+.05,.12,.07,'sine',3000)}
+  if(k==='key')tone(hz([72,74,76,79,81,84][rnd()*6|0]),t,.12,.035,'triangle',4200);
   if(k==='drop'){tone(620+rnd()*300,t,.35,.10,'sine',5000);tone(980+rnd()*300,t+.06,.3,.06,'sine',5000)}
   if(k==='star')for(let i=0;i<6;i++)tone(2600-i*230,t+i*.05,.5,.012,'sine',9000);
   if(k==='click'){hiss(.03,6000,3000,.16);tone(180,t,.05,.1,'square',900,0)}

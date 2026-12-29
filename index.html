@@ -7,7 +7,7 @@
 <title>dristick</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="clover.png">
-<link rel="stylesheet" href="style.css?v=2612291727">
+<link rel="stylesheet" href="style.css?v=2612291736">
 </head>
 <body>
 <div id="page">
@@ -26,12 +26,21 @@
   <div id="flash"></div><div id="big"></div>
 </div>
 
-<p id="menu"><a href="#news">новости</a> | <a href="#games">игры</a> | <a href="#comments">комменты</a> | <a href="#ideas">идеи</a> | <a href="#me">кто я</a></p>
+<nav id="menu">
+  <a href="#news" class="t0"><i></i>новости</a>
+  <a href="#games" class="t1"><i></i>игры</a>
+  <a href="#comments" class="t2"><i></i>комменты</a>
+  <a href="#ideas" class="t3"><i></i>идеи</a>
+  <a href="#me" class="t4"><i></i>кто я</a>
+</nav>
 
 <div id="cols">
 <div id="main">
 
-  <div id="top"><h2 id="news">Новости</h2><button id="lamp" class="switch" type="button" aria-label="Выключить свет" title="свет"></button></div>
+  <button id="lamp" class="switch" type="button" aria-label="Выключить свет" title="свет"></button>
+
+  <section class="tab" id="tab-news">
+  <h2 id="news">Новости</h2>
   <form id="f-news" class="adm">
     <textarea id="news-text" rows="5" maxlength="4000" placeholder="новость" aria-label="Текст новости" required></textarea>
     <p><label for="news-pic">картинка:</label> <input id="news-pic" type="file" accept="image/*"></p>
@@ -41,9 +50,13 @@
   <p><button id="more" class="link" type="button" hidden>показать ещё</button></p>
   <div id="news-end"></div>
 
+  </section>
+  <section class="tab" id="tab-games">
   <h2 id="games">Игры</h2>
   <div id="game-list"></div>
 
+  </section>
+  <section class="tab" id="tab-comments">
   <h2 id="comments">Комменты</h2>
   <form id="f-comment">
     <p><input id="c-name" maxlength="30" placeholder="ник" aria-label="Ник" autocomplete="nickname" required></p>
@@ -53,6 +66,8 @@
   </form>
   <div id="comment-list"></div>
 
+  </section>
+  <section class="tab" id="tab-ideas">
   <h2 id="ideas">Идеи</h2>
   <p>Придумал что-то для игры или знаешь, что мне сделать дальше? Кидай сюда. Идеи вижу только я.</p>
   <form id="f-idea">
@@ -62,6 +77,7 @@
     <p><button type="submit">кинуть идею</button> <span class="msg" role="status"></span></p>
   </form>
   <div id="idea-list" class="adm"></div>
+  </section>
 
 </div>
 <div id="side">
@@ -95,10 +111,11 @@
 </div>
 
 </div>
-<script src="settings.js?v=2612291727"></script>
-<script src="lenta-old.js?v=2612291727"></script>
-<script src="site.js?v=2612291727"></script>
-<script src="scene.js?v=2612291727"></script>
-<script src="svet.js?v=2612291727"></script>
+<script src="settings.js?v=2612291736"></script>
+<script src="lenta-old.js?v=2612291736"></script>
+<script src="site.js?v=2612291736"></script>
+<script src="pechat.js?v=2612291736"></script>
+<script src="scene.js?v=2612291736"></script>
+<script src="svet.js?v=2612291736"></script>
 </body>
 </html>

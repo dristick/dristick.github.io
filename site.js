@@ -121,6 +121,46 @@ document.querySelectorAll('#links a').forEach(function (a) {
   }, {passive: true});
 })();
 
+// ---- вкладки: открыта только одна, остальное не мешает
+
+var TABS = ['news', 'games', 'comments', 'ideas', 'me'], wide = matchMedia('(min-width: 641px)'), tab = '';
+
+function openTab(name, quiet) {
+  if (TABS.indexOf(name) < 0 || name === 'me' && wide.matches) name = 'news'; // на компе "кто я" и так сбоку
+  var from = TABS.indexOf(tab), to = TABS.indexOf(name), menu = byId('menu');
+  if (name !== tab) {
+    tab = document.body.dataset.tab = name;
+    document.querySelectorAll('.tab').forEach(function (t) { t.hidden = t.id !== 'tab-' + name });
+    menu.querySelectorAll('a').forEach(function (a) {
+      if (a.hash === '#' + name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (!quiet && !calm) {
+      var d = to > from ? 26 : -26, el = name === 'me' ? byId('side') : byId('tab-' + name);
+      el.animate([{transform: 'translateX(' + d + 'px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 190, easing: 'ease-out'});
+      menu.querySelector('[aria-current] i').animate([{transform: 'none'}, {transform: 'translateY(2px) scale(1.15,.8)', offset: .2}, {transform: 'translateY(-11px) scale(.92,1.1) rotate(' + d / 2 + 'deg)', offset: .5}, {transform: 'translateY(0) scale(1.12,.86)', offset: .8}, {transform: 'none'}], {duration: 420});
+    }
+  }
+  // если пролистал ниже кнопок, возвращаемся к началу вкладки
+  var y = byId('stage').offsetTop + byId('stage').offsetHeight;
+  if (!quiet && scrollY > y) scrollTo({top: y, behavior: 'instant'});
+}
+byId('menu').onclick = function (e) {
+  var a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  if (window.sfx) sfx('click');
+  if (a.hash.slice(1) !== tab) history.pushState(null, '', a.hash);
+  openTab(a.hash.slice(1));
+};
+// с шапки: открыть вкладку и доехать до неё
+function goTab(name) {
+  openTab(name, true);
+  scrollTo({top: byId('stage').offsetTop + byId('stage').offsetHeight, behavior: calm ? 'auto' : 'smooth'});
+}
+addEventListener('popstate', function () { openTab(location.hash.slice(1), true) });
+wide.addEventListener('change', function () { if (tab === 'me') openTab('news', true) });
+openTab(location.hash.slice(1), true);
+
 // ---- вывод
 
 function when(s) {
@@ -261,7 +301,7 @@ function commentBox(c) {
         e.preventDefault();
         try { await setReply(c.id, t.value.trim()); c.reply = t.value.trim(); box.replaceWith(commentBox(c)) } catch (x) { m.textContent = ' не вышло: ' + x.message }
       };
-      b.replaceWith(f); t.focus();
+      b.replaceWith(f); ink(t); t.focus();
     };
     box.append(b, ' ', killer('comments', c.id, box));
   }
@@ -399,7 +439,7 @@ byId('f-login').onsubmit = async function (e) {
     token = (await ask(code ? '/setup' : '/login', 'POST', code ? {code: code, key: await strong(p)} : {key: await strong(p)})).token;
     code = ''; msg.textContent = ''; this.reset(); this.hidden = true;
     byId('in').textContent = 'выйти'; document.body.classList.add('admin');
-    pull(); drawIdeas(); byId('news').scrollIntoView();
+    pull(); drawIdeas(); goTab('news');
   } catch (x) { msg.textContent = x.message }
 };
 
