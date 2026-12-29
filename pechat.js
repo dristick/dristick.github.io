@@ -127,5 +127,5 @@
     draw();
   };
 
-  document.querySelectorAll('form textarea, #c-name, #i-name').forEach(ink);
+  document.querySelectorAll('form textarea, #c-name, #i-name, #poll-q, #dev-name').forEach(ink);
 })();

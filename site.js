@@ -36,6 +36,20 @@ function add(what, data) {
 function del(what, id) { return ask('/' + what + '/' + id, 'DELETE') }
 function setReply(id, text) { return ask('/comments/' + id + '/reply', 'POST', {text: text}) }
 
+function plural(n, a, b, c) { var d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c }
+
+// номер этого браузера, чтобы клевер и голос были по одному
+function me() {
+  var v = '';
+  try { v = localStorage.getItem('me') || '' } catch (e) {}
+  if (!/^[0-9a-f]{32}$/.test(v)) {
+    v = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return x.toString(16).padStart(2, '0') }).join('');
+    try { localStorage.setItem('me', v) } catch (e) {}
+  }
+  return v;
+}
+function keep(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)) || {}; localStorage.setItem(k, JSON.stringify(v)) } catch (e) { return {} } }
+
 // ---- мелочи, которые двигаются
 
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -123,7 +137,7 @@ document.querySelectorAll('#links a').forEach(function (a) {
 
 // ---- вкладки: открыта только одна, остальное не мешает
 
-var TABS = ['news', 'games', 'comments', 'ideas', 'me'], wide = matchMedia('(min-width: 641px)'), tab = '';
+var TABS = ['news', 'games', 'dev', 'comments', 'ideas', 'me'], wide = matchMedia('(min-width: 641px)'), tab = '';
 
 function openTab(name, quiet) {
   if (TABS.indexOf(name) < 0 || name === 'me' && wide.matches) name = 'news'; // на компе "кто я" и так сбоку
@@ -134,6 +148,7 @@ function openTab(name, quiet) {
     menu.querySelectorAll('a').forEach(function (a) {
       if (a.hash === '#' + name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    if (name === 'dev' && filled.play) filled.play();
     if (!quiet && !calm) {
       var d = to > from ? 26 : -26, el = name === 'me' ? byId('side') : byId('tab-' + name);
       el.animate([{transform: 'translateX(' + d + 'px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 190, easing: 'ease-out'});
@@ -187,6 +202,122 @@ function killer(what, id, box, then) {
   return b;
 }
 
+// ---- клеверы вместо лайков, завядшие вместо дизлайков
+
+var likes = {}, liked = keep('liked'); // likes: сколько за и против, liked: как голосовал я, 1 или -1
+
+function rate(id) {
+  var box = make('div', {className: 'under'}), wait = false;
+  function set(v) { // меняем сразу, сервер догонит
+    var n = (likes[id] || [0, 0]).slice(), was = liked[id] || 0;
+    if (was) n[was > 0 ? 0 : 1] = Math.max(0, n[was > 0 ? 0 : 1] - 1);
+    if (v) n[v > 0 ? 0 : 1]++;
+    likes[id] = n;
+    if (v) liked[id] = v; else delete liked[id];
+    keep('liked', liked); show();
+  }
+  function show() { up.show(); down.show() }
+  function button(v) {
+    var n = make('span'), b = make('button', {type: 'button', className: v > 0 ? 'like' : 'like no', ariaLabel: v > 0 ? 'Нравится' : 'Не нравится'}, make('i'), n);
+    b.show = function () { var on = liked[id] === v; n.textContent = (likes[id] || [0, 0])[v > 0 ? 0 : 1] || ''; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) };
+    b.onclick = async function () {
+      if (wait) return;
+      var was = liked[id] || 0, on = was !== v;
+      wait = true; b.title = '';
+      set(on ? v : 0);
+      if (!calm) juice(b, v, on);
+      if (window.sfx) sfx(v > 0 || !on ? 'pop' : 'thud');
+      try { if (works) { var r = await ask('/like', 'POST', {to: id, me: me(), v: on ? v : 0}); likes[id] = [r.n, r.d]; show() } }
+      catch (x) { set(was); b.title = x.message }
+      wait = false;
+    };
+    return b;
+  }
+  var up = button(1), down = button(-1);
+  box.append(up, down); show();
+  return box;
+}
+
+function juice(b, v, on) {
+  var i = b.firstChild, r = b.getBoundingClientRect(), k;
+  if (!on) { i.animate([{transform: 'scale(1.2)'}, {transform: 'scale(.6)'}, {transform: 'none'}], {duration: 240, easing: 'ease-out'}); return }
+  if (v > 0) {
+    i.animate([{transform: 'scale(.2) rotate(-200deg)'}, {transform: 'scale(1.7) rotate(15deg)', offset: .55}, {transform: 'none'}], {duration: 480, easing: 'ease-out'});
+    for (k = 0; k < 6; k++) speck(make('img', {src: 'clover.png', width: 8 + Math.random() * 7, alt: ''}), r.left + 8, r.top + 4, Math.random() * 180 - 90, -130 - Math.random() * 130, Math.random() * 700 - 350, 750);
+  } else { // вянет: вытянулся, обмяк, пара сухих листиков упала
+    i.style.transformOrigin = '15% 95%';
+    i.animate([{transform: 'scale(1, 1.35)'}, {transform: 'rotate(34deg) scale(1.15, .8)', offset: .4}, {transform: 'rotate(-8deg)', offset: .7}, {transform: 'none'}], {duration: 620, easing: 'ease-out'});
+    for (k = 0; k < 4; k++) { speck(make('span', {}, make('i', {className: 'dry'})), r.left + 12 + Math.random() * 10, r.top + 10, Math.random() * 70 - 35, -20 - Math.random() * 30, Math.random() * 400 - 200, 800) }
+  }
+}
+
+// ---- опросы, лежат в ленте вместе с новостями
+
+var polls = [], voted = keep('voted');
+
+function pollBox(p) {
+  var body = make('div', {className: 'body'}), box = make('div', {className: 'post news'}, make('div', {className: 'from'}, make('i', {className: 'vote', title: 'опрос'})), body), msg = make('small'), busy = false;
+  function show(grow) {
+    var sum = p.n.reduce(function (a, b) { return a + b }, 0), my = voted[p.id], open = my !== undefined || p.closed || token;
+    body.replaceChildren(make('b', {className: 'd', textContent: when(p.at)}), make('div', {className: 'q', textContent: p.q}));
+    p.opts.forEach(function (o, i) {
+      var k = sum ? Math.round(p.n[i] / sum * 100) : 0, bar = make('i'), b = make('button', {type: 'button', className: 'opt' + (open ? ' open' : '') + (my === i ? ' my' : ''), disabled: p.closed}, bar, make('span', {textContent: o}), open ? make('b', {textContent: k + '%'}) : '');
+      bar.style.width = open ? k + '%' : 0;
+      if (grow && open && !calm) bar.animate([{width: 0}, {width: k + '%'}], {duration: 550, delay: i * 60, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards'});
+      b.onclick = async function () {
+        if (busy || my === i) return;
+        busy = true;
+        try {
+          p.n = works ? (await ask('/polls/' + p.id + '/vote', 'POST', {me: me(), opt: i})).n : p.n.map(function (x, j) { return x + (i === j) });
+          voted[p.id] = i; keep('voted', voted);
+          if (window.sfx) sfx('click');
+          show(true);
+        } catch (x) { msg.textContent = x.message }
+        busy = false;
+      };
+      body.append(b);
+    });
+    msg.textContent = sum + ' ' + plural(sum, 'голос', 'голоса', 'голосов') + (p.closed ? ', опрос закрыт' : my !== undefined ? ', можно передумать' : '');
+    body.append(msg);
+    if (token) {
+      var c = make('button', {type: 'button', className: 'link', textContent: p.closed ? 'открыть снова' : 'закрыть опрос'});
+      c.onclick = async function () { try { await ask('/polls/' + p.id + '/close', 'POST', {}); p.closed = !p.closed; show() } catch (x) { msg.textContent = x.message } };
+      body.append(make('div', {}, c, ' ', killer('polls', p.id, box, function () { polls = polls.filter(function (o) { return o.id !== p.id }) })));
+    }
+  }
+  show();
+  return box;
+}
+
+// ---- вкладка "в разработке"
+
+var dev = [];
+
+// готовность: клевер наливается зелёным снизу вверх
+function filled(done) {
+  var top = make('i'), cut = function (d) { return 'inset(' + (80 - d * .8) + '% 0 0 0)' }; // ниже 80% стебель, он зелёный всегда
+  top.style.clipPath = cut(done);
+  filled.play = function () { if (!calm) top.animate([{clipPath: cut(0)}, {clipPath: cut(done)}], {duration: 500 + done * 9, easing: 'cubic-bezier(.3,.9,.4,1)'}) };
+  return make('i', {}, top);
+}
+
+function drawDev() {
+  var L = byId('dev-list'), now = byId('dev-now'), k = JSON.stringify(dev) + !!token;
+  if (drawDev.was === k) { return }
+  drawDev.was = k;
+  if (!dev.length) { now.replaceChildren(); L.replaceChildren(make('p', {textContent: 'Пока пусто. Скоро покажу, что делаю.'})); return }
+  var a = dev[0];
+  now.replaceChildren(make('div', {className: 'grow'}, filled(a.done), make('div', {}, make('b', {textContent: a.name}), make('p', {textContent: a.done < 100 ? 'готово на ' + a.done + '%' : 'готово!'}))));
+  L.replaceChildren(...dev.map(function (d) {
+    var box = make('div', {className: 'post'}, make('b', {textContent: when(d.at)}), ' ', make('small', {textContent: d.name + ', ' + d.done + '%'}), rich(d.text, true));
+    if (d.pic) box.append(make('img', {src: d.pic, alt: ''}));
+    var u = rate(d.id);
+    if (token) u.append(killer('dev', d.id, box, function () { dev = dev.filter(function (o) { return o.id !== d.id }); drawDev() }));
+    box.append(u);
+    return box;
+  }));
+}
+
 // ---- новости: мои с сайта, телега и ютуб в одной куче
 
 var FROM = {tg: ['telegram.webp', 'из телеграма'], yt: ['tv.webp', 'с ютуба'], tt: ['tiktok.webp', 'из тиктока']};
@@ -233,19 +364,20 @@ function newsBox(n) {
   if (n.src) { var m = media(n); if (m) body.append(m) }
   else if (n.pic) body.append(make('img', {src: n.pic, alt: ''}));
   var box = make('div', {className: 'post news'}, make('div', {className: 'from'}, icon(n)), body);
-  if (token && !n.src) body.append(killer('news', n.id, box, function () { own = own.filter(function (o) { return o.id !== n.id }) }));
+  body.append(rate(n.id));
+  if (token && !n.src) body.lastChild.append(killer('news', n.id, box, function () { own = own.filter(function (o) { return o.id !== n.id }) }));
   return box;
 }
 
 function drawNews() {
   var seen = {}, N = byId('news-list'), first = !N.firstChild;
-  var all = own.concat(live || LENTA_OLD).filter(function (n) { return seen[n.id] ? false : seen[n.id] = true });
+  var all = own.concat(polls.map(function (p) { return {id: p.id, at: p.at, poll: p, text: ''} }), live || LENTA_OLD).filter(function (n) { return seen[n.id] ? false : seen[n.id] = true });
   all.sort(function (a, b) { return new Date(b.at || b.date) - new Date(a.at || a.date) });
   var list = all.slice(0, shown).map(function (n) {
     // коробку не трогаем, пока пост не поменялся, иначе видос собьётся
-    var k = n.text + (n.pic ? 1 : 0) + (n.video ? 1 : 0) + !!token, b = boxes[n.id];
+    var k = (n.poll ? JSON.stringify([n.poll.n, n.poll.closed]) : n.text + (n.pic ? 1 : 0) + (n.video ? 1 : 0)) + !!token, b = boxes[n.id];
     if (!b || b.key !== k) {
-      b = boxes[n.id] = {key: k, el: newsBox(n), fresh: !b && !first && shown === drawNews.was};
+      b = boxes[n.id] = {key: k, el: n.poll ? pollBox(n.poll) : newsBox(n), fresh: !b && !first && shown === drawNews.was};
     }
     return b;
   });
@@ -268,11 +400,13 @@ async function pull() {
   if (!works) return;
   try {
     var j = await ask('/');
-    own = j.news;
+    own = j.news; polls = j.polls; dev = j.dev; likes = j.likes;
+    if (window.poliana) poliana(j.field); else pull.field = j.field;
     var posts = j.items.filter(function (n) { return FROM[n.src] && /^https:\/\//.test(n.url) });
     // если телега молчит, пусть остаются запасные посты
     live = posts.some(function (n) { return n.src === 'tg' }) ? posts : posts.concat(LENTA_OLD);
-    drawNews(); drawComments(j.comments);
+    drawNews(); drawComments(j.comments); drawDev();
+    document.querySelectorAll('.like').forEach(function (b) { b.show() });
   } catch (e) {
     console.warn('сервер не ответил', e);
     if (!drawComments.was) byId('comment-list').replaceChildren(make('p', {textContent: 'Комменты не загрузились, обнови страницу.'}));
@@ -291,6 +425,7 @@ if (TIKTOK) (function () {
 
 function commentBox(c) {
   var box = make('div', {className: 'post'}, make('b', {textContent: c.name}), ' ', make('small', {textContent: when(c.at)}), rich(c.text));
+  box.append(rate(c.id));
   if (c.reply) box.append(make('div', {className: 'reply'}, make('b', {textContent: 'dristick: '}), c.reply));
   if (token) {
     var b = make('button', {type: 'button', className: 'link', textContent: 'ответить'});
@@ -398,6 +533,31 @@ byId('f-news').onsubmit = async function (e) {
   } catch (x) { msg.textContent = 'не вышло: ' + x.message }
 };
 
+byId('poll-open').onclick = function () { var f = byId('f-poll'); f.hidden = !f.hidden; this.textContent = f.hidden ? 'сделать опрос' : 'не надо опрос'; if (!f.hidden) byId('poll-q').focus() };
+byId('f-poll').onsubmit = async function (e) {
+  e.preventDefault();
+  var msg = this.querySelector('.msg'), o = byId('poll-o').value.split('\n').map(function (s) { return s.trim() }).filter(Boolean);
+  if (o.length < 2) { msg.textContent = 'нужно хотя бы два варианта'; return }
+  if (o.length > 8) { msg.textContent = 'вариантов до восьми'; return }
+  try { polls.unshift(await ask('/polls', 'POST', {q: byId('poll-q').value, opts: o})); this.reset(); this.hidden = true; byId('poll-open').textContent = 'сделать опрос'; msg.textContent = ''; drawNews() }
+  catch (x) { msg.textContent = 'не вышло: ' + x.message }
+};
+
+byId('f-dev').onsubmit = async function (e) {
+  e.preventDefault();
+  var msg = this.querySelector('.msg'), f = byId('dev-pic').files[0], d = {name: byId('dev-name').value, done: +byId('dev-done').value, text: byId('dev-text').value};
+  msg.textContent = 'записываю';
+  try {
+    if (f) d.pic = await squeeze(f);
+    dev.unshift(await ask('/dev', 'POST', d)); byId('dev-text').value = ''; byId('dev-pic').value = ''; msg.textContent = 'готово'; drawDev();
+  } catch (x) { msg.textContent = 'не вышло: ' + x.message }
+};
+
+byId('field-clear').onclick = async function () {
+  if (!confirm('Убрать все клеверы с поляны? Вернуть не получится.')) return;
+  try { await ask('/field', 'DELETE'); if (window.poliana) poliana({n: 0, c: []}); pull() } catch (x) { alert(x.message) }
+};
+
 // ---- вход для меня
 
 // если сайт засунули в рамку на чужой странице, вход прячем
@@ -439,10 +599,11 @@ byId('f-login').onsubmit = async function (e) {
     token = (await ask(code ? '/setup' : '/login', 'POST', code ? {code: code, key: await strong(p)} : {key: await strong(p)})).token;
     code = ''; msg.textContent = ''; this.reset(); this.hidden = true;
     byId('in').textContent = 'выйти'; document.body.classList.add('admin');
+    if (dev[0]) { byId('dev-name').value = dev[0].name; byId('dev-done').value = dev[0].done }
     pull(); drawIdeas(); goTab('news');
   } catch (x) { msg.textContent = x.message }
 };
 
 drawNews();
-if (!works) drawComments([]);
+if (!works) { drawComments([]); drawDev() }
 pull();

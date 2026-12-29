@@ -27,7 +27,7 @@ function place(){
   vw=st.clientWidth;vh=st.clientHeight;phone=vw<641;
   const s=Math.max(vw/HILL.W,vh/HILL.H)*1.03,x=(vw-HILL.W*s)*(phone?.57:.5),y=(vh-HILL.H*s)*.8;
   for(const id of['day','night'])Object.assign($('p-'+id).querySelector('.pic').style,{left:x+'px',top:y+HILL.top*s+'px',width:HILL.W*s+'px'});
-  bobAt(x,y,s);hill=[x,y,s];$('plants').style.transform=$('plants2').style.transform=`translate(${x}px,${y}px) scale(${s})`;
+  bobAt(x,y,s);hill=[x,y,s];
   const id=world().id;
   if(id==='day'||id==='night')door=HILL.d.map((v,i)=>i%2?y+v*s:x+v*s);
   if(started)for(const q of['pool','yard']){
@@ -176,18 +176,39 @@ function extras(dt,now){
 }
 function shoot(x,y){star={x,y,t:0};sfx('star')}
 
-// ---- клеверы на холме, у каждого посетителя своя поляна
-let field=[];try{field=JSON.parse(localStorage.getItem('field'))||[]}catch(e){}
-function plant(p,fresh){
-  for(const id of['plants','plants2']){const b=$(id),i=el('img',{src:'clover.png',alt:'',draggable:false});i.style.cssText=`left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;--r:${p[3]}deg;--d:${-(p[0]%30)/10}s`;if(fresh)i.className='new';
-    // дальние за ближними
-    i.dataset.y=p[1];const n=[...b.children].find(q=>+q.dataset.y>p[1]);b.insertBefore(i,n||null);if(b.children.length>70)b.firstChild.remove()}
+// ---- клеверы на холме, поляна одна на всех
+let field=[],mine=[],total=0,shade=null;
+function leafs(){ // уменьшенные листики заранее, днём и ночью, чтобы не тормозило
+  const m=q=>{const k=el('canvas',{width:61,height:71}),g=k.getContext('2d');g.filter=q;g.drawImage(leaf,0,0,61,71);return k};
+  shade={day:m('none'),night:m('brightness(.5) saturate(.8)')};
+}
+const born=(p,t)=>({x:p[0],y:p[1],w:p[2],r:p[3]*Math.PI/180,t,key:p.join()});
+// сервер прислал поляну: новые вырастают на глазах
+window.poliana=f=>{
+  const was=new Map(field.concat(mine).map(p=>[p.key,p])),first=!field.length,now=performance.now();
+  field=f.c.map((p,i)=>was.get(p.join())||born(p,first?now+300+Math.random()*1400:now+i*90));
+  field.sort((a,b)=>a.y-b.y);total=f.n;mine=mine.filter(p=>!f.c.some(q=>q.join()===p.key)&&now-p.t<9e4);count();
+};
+function count(){const n=total+mine.length;$('count').textContent=n?'на поляне '+n+' '+plural(n,'клевер','клевера','клеверов'):''}
+function meadow(now){
+  if(!shade){if(!leaf.complete||!leaf.naturalWidth)return;leafs()}
+  const id=world().id,k=shade[id];if(!k)return;const ms=performance.now(),[X,Y,s]=hill;
+  fx.globalAlpha=busy?Math.max(0,1-(ms-goT)/500):Math.min(1,(ms-goT)/900);
+  for(const l of[field,mine])for(const p of l){
+    const t=(ms-p.t)/600;if(t<=0)continue;
+    // вылезает из травы с подпрыгом
+    const g=t>=1||calm?1:1+Math.pow(2,-9*t)*Math.sin((t*9-.75)*2.09)*1,x=X+p.x*s,y=Y+p.y*s;if(x<-40||x>vw+40)continue;
+    const w=p.w*s*g,h=w*71/61;fx.save();fx.translate(x,y);fx.rotate(p.r+(calm?0:Math.sin(now*1.7+p.x*.05)*.07));fx.drawImage(k,-w*.62,-h*.96,w,h);fx.restore();
+  }
+  fx.globalAlpha=1;
 }
 function grow(x,y){
   const X=(x-hill[0])/hill[2],Y=(y-hill[1])/hill[2],e=X/HILL.W*20,i=Math.floor(e),k=EDGE[i]+(EDGE[i+1]-EDGE[i])*(e-i);if(!(Y>k+4))return false;
   const p=[X|0,Y|0,Math.round((42+(Y-k)*.16)*(phone?1.15:1)*(.8+rnd()*.4)),Math.round(rnd()*30-8)];
-  field.push(p);if(field.length>70)field.shift();try{localStorage.setItem('field',JSON.stringify(field))}catch(e){}
-  plant(p,true);dust(x,y,6);sfx('pop');return true;
+  const n=born(p,performance.now());mine.push(n);dust(x,y,6);sfx('pop');count();
+  // не приняли, значит вянет
+  if(works)ask('/field','POST',{x:p[0],y:p[1],w:p[2],r:p[3]}).catch(e=>{mine=mine.filter(q=>q!==n);count();say(x,y-20,e.message)});
+  return true;
 }
 
 // ---- окна
@@ -229,15 +250,15 @@ function paint(dt,now){
   for(const p of parts){
     if(id==='yard'){const z=.4+p.r;p.y+=dt*z*62;p.x+=dt*(Math.sin(now*.7+p.p)*16-12*z);if(p.y>vh+6){p.y=-6;p.x=rnd()*(vw+60)}if(p.x<-6)p.x=vw+6;fx.globalAlpha=.35+p.r*.6;fx.fillStyle='#fff';fx.beginPath();fx.arc(p.x,p.y,.9+z*1.5,0,7);fx.fill()}
   }
-  extras(dt,now);
+  meadow(now);extras(dt,now);
   fx.imageSmoothingEnabled=true;fx.imageSmoothingQuality='high';fx.globalAlpha=1;
   for(let i=rain.length;i--;){const p=rain[i];p.vy+=620*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;if(p.y>vh+60){rain.splice(i,1);continue}fx.save();fx.translate(p.x,p.y);fx.rotate(p.a);fx.scale(p.s,p.s);fx.drawImage(leaf,-30,-35);fx.restore()}
 }
 
 // ---- дверь
-let busy=false;
+let busy=false,goT=-1e4;
 async function go(){
-  if(busy)return;busy=true;clearBob();plane=star=null;rings.length=0;
+  if(busy)return;busy=true;goT=performance.now();clearBob();plane=star=null;rings.length=0;
   const z=$('zoom'),f=$('flash'),th=$('things');f.style.background=world().flash;sfx('door');
   const next=(wi+1)%4,nid=WORLDS[next].id;started=true;
   if(nid==='pool'||nid==='yard'){loadScene(nid);try{await $('p-'+nid).querySelector('img').decode()}catch(e){}}
@@ -256,7 +277,7 @@ async function go(){
   if(nid==='night')bobSoon(5000);
   // следующее место грузим заранее
   setTimeout(()=>{for(const q of['pool','yard'])loadScene(q);place()},1500);
-  busy=false;
+  busy=false;goT=performance.now();
 }
 $('door').onclick=go;
 
@@ -329,7 +350,6 @@ function note(i){if(playing)tone(hz(PENTA[i]+12),ac.currentTime,1.1,.09,'triangl
 window.sfx=sfx;
 
 // ---- запуск
-field.forEach(p=>plant(p));
 addEventListener('pointermove',e=>{const r=st.getBoundingClientRect(),ox=ptr.x,was=ptr.on;ptr={x:e.clientX-r.left,y:e.clientY-r.top,on:true};
   // провёл по нику пальцем или мышкой, и буквы крутятся
   if(ptr.y<vh*.5&&!things.some(t=>t.held))for(const t of things)if(t.letter>=0&&Math.abs(ptr.x-t.cx)<t.w*.42&&Math.abs(ptr.y-t.cy)<t.h*.5){if(t!==over){over=t;kick(t,was&&ptr.x<ox?-1:1)}return}
@@ -345,7 +365,7 @@ function frame(ms){
   for(const t of things)step(t,dt,now);
   paint(dt,now);
 }
-place();seed();
+place();seed();if(pull.field)poliana(pull.field);
 const sizer=new ResizeObserver(()=>{place();seed()});sizer.observe(st);
 let seen=true;new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe(st);
 requestAnimationFrame(frame);

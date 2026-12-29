@@ -12,11 +12,12 @@ p { margin: 0 0 9px }
 #menu a:hover i { transform: rotate(-9deg) scale(1.08) }
 #menu a:active i { transform: translateY(3px) scale(1.1, .85) }
 #menu a[aria-current] { margin-top: -4px; padding-bottom: 9px; border-bottom-color: #fff; background: #fff; font-weight: bold }
-#menu i { flex: none; width: 24px; height: 24px; background: url(tabs.png) 0 0/500% 100%; image-rendering: pixelated; transition: transform .12s }
-#menu .t1 i { background-position: 25% 0 }
-#menu .t2 i { background-position: 50% 0 }
-#menu .t3 i { background-position: 75% 0 }
-#menu .t4 i { background-position: 100% 0; image-rendering: auto }
+#menu i { flex: none; width: 24px; height: 24px; background: url(tabs.png?2) 0 0/600% 100%; image-rendering: pixelated; transition: transform .12s }
+#menu .t1 i { background-position: 20% 0 }
+#menu .t2 i { background-position: 40% 0 }
+#menu .t3 i { background-position: 60% 0 }
+#menu .t4 i { background-position: 80% 0; image-rendering: auto }
+#menu .t5 i { background-position: 100% 0 }
 #menu .t4 { display: none }
 .tab[hidden] { display: none }
 #tab-ideas h2 + p { margin-right: 74px }
@@ -91,6 +92,7 @@ form { margin-bottom: 14px }
 .hp { position: absolute; left: -9999px }
 .adm { display: none }
 .admin .adm { display: block }
+.adm[hidden] { display: none !important }
 .msg { color: #444 }
 
 #links { margin: 0 0 14px; padding: 0; list-style: none }
@@ -131,16 +133,41 @@ form { margin-bottom: 14px }
 .t b.on { visibility: visible }
 .t b.bob { background: url(bob.webp) 50% 20%/92% auto no-repeat, #1b1b1d url(grain.png) 0 0/46px; filter: contrast(1.3) }
 @keyframes tv { to { background-position: 17px 31px, 23px 11px } }
-.plants { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; pointer-events: none }
-.plants img { position: absolute; max-width: none; margin: 0; transform-origin: 62% 96%; translate: -62% -96%; rotate: var(--r); animation: sway 3.4s ease-in-out var(--d) infinite alternate }
-.plants img.new { animation: sprout .6s cubic-bezier(.2,1.7,.4,1), sway 3.4s ease-in-out .6s infinite alternate }
-#plants2 { filter: brightness(.5) saturate(.8) }
-@keyframes sprout { from { transform: scale(.1, 0) } }
-@keyframes sway { from { transform: rotate(-4deg) } to { transform: rotate(4deg) } }
+#count { position: absolute; left: 8px; bottom: 6px; z-index: 3; margin: 0; color: #fff; font-size: 11px; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none }
+[data-w=pool] #count, [data-w=yard] #count { display: none }
 #wins { position: absolute; z-index: 1 }
 #wins i { position: absolute; overflow: hidden; visibility: hidden }
 #wins i.show { visibility: visible }
 #wins b { position: absolute; left: 22%; right: 22%; bottom: 0; height: 74%; background: url(bob.webp) center top/100% auto no-repeat; filter: brightness(.5) sepia(.5) }
+
+/* клеверы вместо лайков, опросы, девлог */
+.under { display: flex; align-items: center; gap: 4px; margin-top: 4px }
+.under > :not(.like) { margin-left: 10px }
+.like { display: inline-flex; align-items: center; gap: 5px; min-width: 32px; height: 30px; padding: 0 6px; border: 0; background: none; color: #555; font: inherit; font-size: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent }
+.like:first-child { margin-left: -6px }
+.like i { width: 21px; height: 24px; background: url(clover.png) center/contain no-repeat; filter: grayscale(1) opacity(.5) }
+.like.no i { background-image: url(vyal.png) }
+.like:hover i { filter: grayscale(.3) opacity(.85) }
+.like.on i { filter: none }
+.like.on { color: #2f6b0c; font-weight: bold }
+.like.no.on { color: #7a5212 }
+.dry { display: block; width: 6px; height: 9px; border: 1px solid #0a0804; border-radius: 60% 40% 60% 40%; background: #a67a34 }
+.from .vote { width: 34px; height: 34px; background: url(vote.png) center/contain no-repeat; image-rendering: pixelated }
+.q { margin: 1px 0 7px; font-weight: bold }
+.opt { position: relative; display: flex; justify-content: space-between; gap: 10px; width: 100%; max-width: 460px; margin: 0 0 5px; padding: 6px 9px; border: 1px solid #000; background: #fff; color: #111; font: inherit; text-align: left; overflow: hidden; cursor: pointer }
+.opt:not(:disabled):hover { background: #f1f5e5 }
+.opt:disabled { cursor: default }
+.opt i { position: absolute; left: 0; top: 0; bottom: 0; background: #cfe3b0 }
+.opt.my i { background: #8fcf55 }
+.opt span, .opt b { position: relative }
+.opt span { overflow-wrap: anywhere }
+#f-poll input, #dev-name { width: 100%; max-width: 460px }
+#dev-done { width: 64px }
+.grow { display: flex; align-items: center; gap: 18px; margin: 8px 0 16px }
+.grow > i { position: relative; flex: none; width: 122px; height: 142px; background: url(pusto.png?2) 0 0/100% 100%; image-rendering: pixelated }
+.grow > i i { position: absolute; inset: 0; background: url(clover.png) 0 0/100% 100%; image-rendering: pixelated }
+.grow b { font-size: 17px }
+.grow p { margin: 2px 0 0 }
 
 /* свет выключен */
 #page { position: relative; overflow: clip }
@@ -186,9 +213,11 @@ form { margin-bottom: 14px }
   #page { margin: 0; border: 0 }
   #stage { height: 390px }
   #menu { gap: 3px; padding: 8px 6px 0 }
-  #menu a { flex: 1 1 auto; flex-direction: column; gap: 3px; padding: 5px 2px 5px; font-size: 12px; line-height: 1.2 }
+  #menu a { flex: 1 1 auto; flex-direction: column; gap: 3px; padding: 5px 1px 5px; font-size: 11px; line-height: 1.2 }
   #menu i { width: 28px; height: 28px }
   #menu .t4 { display: flex }
+  .like { height: 36px; padding: 0 9px }
+  .opt { padding: 9px 10px }
   #main { min-height: 300px }
   [data-tab=me] #main, body:not([data-tab=me]) #side { display: none }
   #cols { display: block }
