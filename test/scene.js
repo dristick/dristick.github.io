@@ -94,7 +94,7 @@ const things=T.map((d,n)=>{
   e.ondragstart=()=>false;
   return t;
 });
-function size(t){const p=t.p,o=phone?0:3,r=R[t.k];let w=p[o+2]*S;const full=w;if(t.letter>=0)w=w/NW*LH*r;t.w=w;t.h=w/r;t.cx=p[o]/100*vw+(t.ax||0)*full;t.cy=p[o+1]/100*vh;Object.assign(t.i.style,{width:w+'px',height:t.h+'px'});t.e.style.width=w+'px';}
+function size(t){const p=t.p,o=phone?0:3,r=R[t.k];let w=p[o+2]*S;const full=w;if(t.letter>=0)w=w/NW*LH*r;t.w=w;t.h=w/r;t.cx=p[o]/100*vw+(t.ax||0)*full;t.cy=p[o+1]/100*vh;if(t.hat)t.cy=Math.max(t.cy,t.h*.57+5);Object.assign(t.i.style,{width:w+'px',height:t.h+'px'});t.e.style.width=w+'px';}
 function move(t,dt){
   if(!t.g||world().id==='pool'){ // клевер и буквы на пружинке, в бассейне вещи плавают
     const k=t.g?14:60,f=Math.exp(-dt*(t.g?1.6:5));t.vx+=-t.x*k*dt;t.vy+=-t.y*k*dt;t.vx*=f;t.vy*=f;t.x+=t.vx*dt;t.y+=t.vy*dt;t.floor=0;return}
