@@ -222,6 +222,44 @@ form { margin-bottom: 14px }
 [data-w=night] .t > canvas, [data-w=yard] .t > canvas, [data-w=night] #door > canvas { filter: brightness(.78) }
 .night #sneg, .night #vozduh { opacity: 1 }
 
+/* золотые клеверы */
+.gold { position: absolute; z-index: 1; padding: 0; border: 0; background: none; aspect-ratio: 61/71; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent }
+.gold::before { content: ""; position: absolute; inset: -9px }
+.gold i, .gcl { display: block; width: 100%; height: 100%; background: url(zoloto.png) center/contain no-repeat; animation: blesk 2.2s ease-in-out infinite }
+.gcl { width: 24px; height: 28px; animation: none }
+@keyframes blesk { 0%, 60%, 100% { filter: drop-shadow(0 0 3px #ffd94a90) } 78% { filter: drop-shadow(0 0 9px #ffe56c) brightness(1.35) } }
+.gold.behind { z-index: auto }
+.gold.star { opacity: .9 }
+.gold.star i { transform: scale(.42); animation: zvezda 2.4s ease-in-out infinite }
+@keyframes zvezda { 0%, 100% { transform: scale(.30) rotate(0); filter: drop-shadow(0 0 3px #ffe56c) } 50% { transform: scale(.52) rotate(18deg); filter: drop-shadow(0 0 10px #ffe56c) brightness(1.4) } }
+.gold.float i { animation: plav 2.6s ease-in-out infinite alternate, blesk 2.2s infinite }
+.gold.dark { z-index: 5 }
+.gold.gone { opacity: 0; transition: opacity .9s }
+.game.top { position: relative }
+.spark { display: block; width: 5px; height: 5px; background: #ffd23c; box-shadow: 0 0 5px #ffe56c }
+#gold-note { position: fixed; left: 50%; top: 34%; z-index: 40; transform: translate(-50%, -50%); padding: 14px 24px 12px; border: 2px solid #1a0e04; background: #fff3c4; color: #2a1a06; text-align: center; pointer-events: none; transition: opacity .4s }
+#gold-note.out { opacity: 0 }
+#gold-note i { display: block; width: 76px; height: 88px; margin: 0 auto 6px; background: url(zoloto.png) center/contain no-repeat; image-rendering: pixelated }
+#gold-note b { display: block; font-size: 20px }
+#gold-note span { font-size: 13px }
+.slots { display: flex; justify-content: space-between; max-width: 260px; margin-left: -3px }
+.slots button { padding: 3px; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent }
+.slots i { display: block; width: 22px; height: 26px; background: url(zoloto.png) center/contain no-repeat; filter: grayscale(1) brightness(.75) opacity(.35) }
+[data-w=night] .slots i, [data-w=yard] .slots i { filter: grayscale(1) brightness(1.2) opacity(.35) }
+.slots .on i { filter: none !important }
+.slots .now i { outline: 1px dashed var(--ink); outline-offset: 2px }
+.slots button:hover i { transform: scale(1.12) }
+.tip { min-height: 3em; margin-top: 6px }
+.heroes { margin: 0 0 8px; padding: 0; list-style: none; counter-reset: h }
+.heroes li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; padding: 3px 0; border-top: 1px solid var(--line); counter-increment: h }
+.heroes li::before { content: counter(h); min-width: 16px; color: var(--dim) }
+.heroes span { flex: 1; overflow-wrap: anywhere }
+.heroes small { color: var(--dim); font-size: 11px }
+.heroes .me span { color: var(--bad); font-weight: bold }
+#gold form input { width: 118px }
+/* нашёл все, и клевер в шапке стал золотым */
+.goldy .t[aria-label="Клевер"] i { filter: sepia(1) saturate(3.4) hue-rotate(-12deg) brightness(1.18) }
+
 /* страница игры */
 [hidden] { display: none !important }
 .gname { color: var(--ink) !important; font-size: 15px; font-weight: bold }

@@ -382,6 +382,7 @@ async function pull() {
     // если телега молчит, пусть остаются запасные посты
     live = posts.some(function (n) { return n.src === 'tg' }) ? posts : posts.concat(LENTA_OLD);
     drawNews(); drawComments(j.comments); drawDev();
+    if (window.zoloto) zoloto(j.heroes || []); else pull.heroes = j.heroes;
     document.querySelectorAll('.like').forEach(function (b) { b.show() });
   } catch (e) {
     console.warn('сервер не ответил', e);
@@ -478,7 +479,7 @@ function openGame(id, quiet) {
   if (openGame.id === id) return;
   openGame.id = id;
   var c = cart(g.cover), shots = g.shots || [];
-  tilt(c); c.title = 'продуть картридж'; c.onclick = function () { blow(c) };
+  tilt(c); c.title = 'продуть картридж'; c.onclick = function () { blow(c); dispatchEvent(new CustomEvent('produl', {detail: c})) };
   P.replaceChildren(
     make('p', {className: 'back'}, inner(make('a', {href: '#games', textContent: 'все игры'}), null)),
     make('h2', {textContent: g.name}),

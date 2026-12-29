@@ -29,7 +29,7 @@ function loadScene(id){const p=$('p-'+id),k=(phone?'tall':'wide'),src=`${id}-${k
 let door=[0,0,0,0];
 function place(){
   vw=st.clientWidth;vh=st.clientHeight;phone=vw<641;
-  const s=Math.max(vw/HILL.W,vh/HILL.H)*1.03,x=(vw-HILL.W*s)*(phone?.57:.5),y=(vh-HILL.H*s)*.8;
+  const s=Math.max(vw/HILL.W,vh/HILL.H)*1.03,x=(vw-HILL.W*s)*(phone?.57:.5),y=Math.max((vh-HILL.H*s)*.8,vh+7-HILL.H*s);
   for(const id of['day','night'])Object.assign($('p-'+id).querySelector('.pic').style,{left:x+'px',top:y+HILL.top*s+'px',width:HILL.W*s+'px'});
   hill=[x,y,s];
   const id=world().id;
@@ -94,7 +94,7 @@ const things=T.map((d,n)=>{
   e.ondragstart=()=>false;
   return t;
 });
-function size(t){const p=t.p,o=phone?0:3,r=R[t.k];let w=p[o+2]*S;const full=w;if(t.letter>=0)w=w/NW*LH*r;t.w=w;t.h=w/r;t.cx=p[o]/100*vw+(t.ax||0)*full;t.cy=p[o+1]/100*vh;if(t.hat)t.cy=Math.max(t.cy,t.h*.57+5);Object.assign(t.i.style,{width:w+'px',height:t.h+'px'});t.e.style.width=w+'px';}
+function size(t){const p=t.p,o=phone?0:3,r=R[t.k];let w=p[o+2]*S;const full=w;if(t.letter>=0)w=w/NW*LH*r;t.w=w;t.h=w/r;t.cx=p[o]/100*vw+(t.ax||0)*full;t.cy=p[o+1]/100*vh;if(phone&&t.k==='radio'&&world().id==='pool')t.cy=vh*.885;if(t.hat)t.cy=Math.max(t.cy,t.h*.57+5);Object.assign(t.i.style,{width:w+'px',height:t.h+'px'});t.e.style.width=w+'px';}
 function move(t,dt){
   if(!t.g||world().id==='pool'){ // клевер и буквы на пружинке, в бассейне вещи плавают
     const k=t.g?14:60,f=Math.exp(-dt*(t.g?1.6:5));t.vx+=-t.x*k*dt;t.vy+=-t.y*k*dt;t.vx*=f;t.vy*=f;t.x+=t.vx*dt;t.y+=t.vy*dt;t.floor=0;return}
@@ -149,7 +149,7 @@ function pose(t,rot,now,dt,bx,by){
 const fx=$('fx').getContext('2d'),rnd=Math.random,parts=[],leaf=new Image();leaf.src='clover.png';
 function seed(){parts.length=0;const id=world().id,n=id==='yard'?(phone?110:200):ny&&id!=='pool'?(phone?70:130):0;for(let i=0;i<n;i++)parts.push({x:rnd()*vw,y:rnd()*vh,r:rnd(),p:rnd()*6.3})}
 const rain=[];
-function shower(){sfx('boing');for(let i=0;i<(phone?46:80);i++)rain.push({x:rnd()*vw,y:-20-rnd()*vh*.9,vx:rnd()*40-20,vy:60+rnd()*80,a:rnd()*6,w:rnd()*6-3,s:(.3+rnd()*.6)*S*(phone?.62:1)})}
+function shower(){dispatchEvent(new Event('liven'));sfx('boing');for(let i=0;i<(phone?46:80);i++)rain.push({x:rnd()*vw,y:-20-rnd()*vh*.9,vx:rnd()*40-20,vy:60+rnd()*80,a:rnd()*6,w:rnd()*6-3,s:(.3+rnd()*.6)*S*(phone?.62:1)})}
 function burst(t){sfx('boing');t.jelly=1;t.va+=900;for(let i=0;i<34;i++){const a=rnd()*6.28,v=120+rnd()*330;rain.push({x:t.cx,y:t.cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-160,a:rnd()*6,w:rnd()*8-4,s:(.35+rnd()*.6)*S*(phone?.62:1)})}}
 // всякая мелочь: травинки, снег, круги на воде, ноты, самолётик, звезда
 const bits=[],rings=[],notes=[],words=[];let plane=null,star=null;
@@ -242,7 +242,10 @@ function look(w){
   else{const D=WIN[winK+'D'],s=w.on?D[1+(w.n||0)%3]:D[0],kx=W_/(s[2]-s[0]),ky=H_/(s[3]-s[1]);e.style.background=`url(yard-${winK}.jpg) ${-s[0]*kx}px ${-s[1]*ky}px/${kx}px ${ky}px`}
   
 }
-function flip(w,mine){w.on=!w.on;if(w.on)w.n=rnd()*3|0;look(w);if(mine)sfx('click')}
+function flip(w,mine){w.on=!w.on;if(w.on)w.n=rnd()*3|0;look(w);if(mine){sfx('click');
+  // окна, которые изначально тёмные и целиком на экране: одно из них с секретом
+  const p=pic.yard,R=q=>[p[0]+q.r[2]*p[2],p[1]+q.r[3]*p[3],(q.r[4]-q.r[2])*p[2],(q.r[5]-q.r[3])*p[3]],ok=q=>{const [x,y,a,b]=R(q);return !q.r[0]&&!q.r[1]&&x>8&&x+a<vw-8&&y>vh*(phone?.27:.05)&&y+b<vh*.62&&!things.some(t=>t.cx-t.w*.5<x+a&&t.cx+t.w*.5>x&&t.cy-t.h*.5<y+b&&t.cy+t.h*.5>y)&&!(door[0]<x+a&&door[2]>x&&door[1]<y+b)};
+  const [x,y,a,b]=R(w);let L=wins.filter(ok);if(!L.length)L=wins.filter(q=>{const [x,y,a]=R(q);return !q.r[1]&&x>0&&x+a<vw&&y>0&&y<vh*.6});dispatchEvent(new CustomEvent('okno',{detail:{i:wins.indexOf(w),on:w.on,x,y,w:a,h:b,list:L.map(q=>wins.indexOf(q))}}))}}
 
 // ---- тык по картинке
 $('view').addEventListener('click',v=>{
@@ -250,7 +253,7 @@ $('view').addEventListener('click',v=>{
   if(id==='day'||id==='night'){if(grow(x,y))return;if(id==='night')shoot(x,y);else if(!plane){plane={x,y,t:0,a:0};sfx('paper')}return}
   if(id==='pool'){
     const p=pic.pool,u=(x-p[0])/p[2],w=(y-p[1])/p[3],D=phone?[.72,.65,.97,.75]:[.585,.645,.69,.76];
-    if(u>D[0]&&u<D[2]&&w>D[1]&&w<D[3]){say(x,y-22,'кря');sfx('quack');voda.quack();drop(p[0]+(D[0]+D[2])/2*p[2],p[1]+D[3]*p[3],1.1);return}
+    if(u>D[0]&&u<D[2]&&w>D[1]&&w<D[3]){say(x,y-22,'кря');sfx('quack');voda.quack();dispatchEvent(new CustomEvent('krya',{detail:{x:p[0]+(D[0]+D[2])/2*p[2],y:p[1]+D[3]*p[3]}}));drop(p[0]+(D[0]+D[2])/2*p[2],p[1]+D[3]*p[3],1.1);return}
     if(water(x,y)){drop(x,y,1);dust(x,y,5);sfx('drop')}return}
   const p=pic.yard,u=(x-p[0])/p[2],w=(y-p[1])/p[3];let best=null,bd=1;
   for(const q of wins){const c=q.r,m=Math.max(Math.abs(u-(c[2]+c[4])/2)/(c[4]-c[2]),Math.abs(w-(c[3]+c[5])/2)/(c[5]-c[3]));if(m<.8&&m<bd){bd=m;best=q}}
@@ -318,7 +321,7 @@ async function go(){
     f.animate([{opacity:0},{opacity:0,offset:.5},{opacity:1}],{duration:1400,fill:'forwards'});
     await z.animate([{transform:'scale(1)'},{transform:'scale(9)'}],{duration:1400,easing:'cubic-bezier(.6,0,.9,.4)'}).finished;
   }
-  $('p-'+world().id).classList.remove('on');wi=next;for(const t of things)if(t.g)t.x=t.y=t.vx=t.vy=t.floor=0;$('p-'+nid).classList.add('on');st.dataset.w=nid;paintPage(nid);place();seed();scape();
+  $('p-'+world().id).classList.remove('on');wi=next;for(const t of things)if(t.g)t.x=t.y=t.vx=t.vy=t.floor=0;$('p-'+nid).classList.add('on');st.dataset.w=nid;paintPage(nid);place();seed();scape();dispatchEvent(new Event('mesto'));
   if(!calm){
     z.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:2200,easing:'cubic-bezier(.1,.7,.2,1)'});
     f.animate([{opacity:1},{opacity:0}],{duration:1500,fill:'forwards'});
@@ -383,6 +386,7 @@ function sfx(k){
 const PENTA=[60,62,64,67,69,72,74,76];
 function note(i){if(playing)tone(hz(PENTA[i]+12),ac.currentTime,1.1,.09,'triangle',3600)}
 window.sfx=sfx;
+window.scena={tv:()=>things.find(t=>t.tv),vw:()=>vw,vh:()=>vh};
 
 // ---- запуск
 addEventListener('pointermove',e=>{const r=st.getBoundingClientRect(),ox=ptr.x,was=ptr.on;ptr={x:e.clientX-r.left,y:e.clientY-r.top,on:true};
