@@ -74,9 +74,8 @@ const things=T.map((d,n)=>{
   e.onpointermove=v=>{
     if(!g)return;const dx=v.clientX-g.px,dy=v.clientY-g.py;if(Math.hypot(dx,dy)>8)moved=true;if(!moved)return;
     t.held=true;e.style.zIndex=5;const x=g.ox+dx,y=g.oy+dy,q=Math.max(.004,(v.timeStamp-g.t)/1000);g.t=v.timeStamp;
-    if(d.k==='cart')ready(t);
     t.va+=(x-t.x)*.5;t.vx+=((x-t.x)/q-t.vx)*.5;t.vy+=((y-t.y)/q-t.vy)*.5;t.x=x;t.y=y};
-  e.onpointerup=e.onpointercancel=v=>{if(g&&t.held&&v.timeStamp-g.t>90)t.vx=t.vy=0;if(d.k==='cart'&&t.held&&insert(t)){g=null;t.held=false;e.style.zIndex='';return}if(t.held&&t.g)t.floor=Math.max(0,Math.min(t.y,vh-t.cy-t.h*.45));g=null;t.held=false;e.style.zIndex=''};
+  e.onpointerup=e.onpointercancel=v=>{if(g&&t.held&&v.timeStamp-g.t>90)t.vx=t.vy=0;if(t.held&&t.g)t.floor=Math.max(0,Math.min(t.y,vh-t.cy-t.h*.45));g=null;t.held=false;e.style.zIndex=''};
   e.onclick=v=>{if(moved){v.preventDefault();moved=false;return}if(d.act){v.preventDefault();d.act(t)}};
   e.ondragstart=()=>false;
   return t;
@@ -242,26 +241,8 @@ $('view').addEventListener('click',v=>{
   if(best)flip(best,true);else if(w>(phone?.83:.69)){dust(x,y,14);sfx('snow')}
 });
 
-// ---- картридж можно вставить в телик, там игра
-let hot=false,inT=false;
-const tele=()=>things.find(q=>q.tv);
-function over_(t){const v=tele();return Math.abs(t.cx+t.x-v.cx-v.x)<v.w*.62&&Math.abs(t.cy+t.y-v.cy-v.y)<v.h*.62}
-function ready(t){const v=tele(),h=over_(t);if(h!==hot){hot=h;v.jelly=.5;if(h)sfx('click')}v.tv.className='on'}
-function insert(t){
-  const v=tele(),ok=over_(t);hot=false;if(!ok){v.tv.className='';return false}
-  play(t);return true;
-}
-function play(t){
-  if(inT||!window.igra)return;inT=true;const v=tele();v.tv.className='on';sfx('thud');v.jelly=.9;
-  const r=()=>v.tv.getBoundingClientRect(),run=()=>{igra(r());setTimeout(()=>{inT=false;v.tv.className='';if(t){t.x=t.y=t.vx=t.vy=t.floor=0;t.e.style.visibility='';t.jelly=.6}},900)};
-  if(!t||calm){run();return}
-  const dx=v.cx+v.x-t.cx-t.x,dy=v.cy+v.y-t.cy-t.y;
-  t.i.animate([{transform:t.i.style.transform||'none',opacity:1},{transform:`translate(${dx}px,${dy-v.h*.1}px) scale(.55)`,opacity:1,offset:.7},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:0}],{duration:420,easing:'ease-in'}).onfinish=()=>{t.e.style.visibility='hidden';run()};
-}
-window.igraOn=()=>{scrollTo({top:0,behavior:'instant'});play(null)};
-
 // ---- телик иногда ловит помехи
-function noise_(){const t=tele();if(calm||inT||!t||Math.abs(t.ang)>7)return;t.tv.className=rnd()<.35?'on bob':'on';setTimeout(()=>{t.tv.className=''},260+rnd()*320)}
+function noise_(){const t=things.find(q=>q.tv);if(calm||!t||Math.abs(t.ang)>7)return;t.tv.className=rnd()<.35?'on bob':'on';setTimeout(()=>{t.tv.className=''},260+rnd()*320)}
 (function again(){setTimeout(()=>{if(seen&&!document.hidden)noise_();again()},4500+rnd()*7000)})();
 
 function paint(dt,now){

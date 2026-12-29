@@ -148,6 +148,7 @@ function openTab(name, quiet) {
     menu.querySelectorAll('a').forEach(function (a) {
       if (a.hash === '#' + name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+    if (name === 'dev' && filled.play) filled.play();
     if (!quiet && !calm) {
       var d = to > from ? 26 : -26, el = name === 'me' ? byId('side') : byId('tab-' + name);
       el.animate([{transform: 'translateX(' + d + 'px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 190, easing: 'ease-out'});
@@ -201,36 +202,53 @@ function killer(what, id, box, then) {
   return b;
 }
 
-// ---- клеверы вместо лайков
+// ---- клеверы вместо лайков, завядшие вместо дизлайков
 
-var likes = {}, liked = keep('liked');
+var likes = {}, liked = keep('liked'); // likes: сколько за и против, liked: как голосовал я, 1 или -1
 
-function likeBtn(id) {
-  var n = make('span'), b = make('button', {type: 'button', className: 'like', ariaLabel: 'Поставить клевер'}, make('i'), n), wait = false;
-  b.dataset.id = id;
-  b.show = function () { n.textContent = likes[id] || ''; b.classList.toggle('on', !!liked[id]); b.setAttribute('aria-pressed', !!liked[id]) };
-  b.onclick = async function () {
-    if (wait) return;
-    var on = !liked[id];
-    wait = true;
-    if (on) liked[id] = 1; else delete liked[id];
-    likes[id] = Math.max(0, (likes[id] || 0) + (on ? 1 : -1));
-    keep('liked', liked); b.show();
-    if (!calm) {
-      b.firstChild.animate(on ? [{transform: 'scale(.2) rotate(-200deg)'}, {transform: 'scale(1.7) rotate(15deg)', offset: .55}, {transform: 'none'}] : [{transform: 'scale(1.2)'}, {transform: 'scale(.6) rotate(40deg)'}, {transform: 'none'}], {duration: on ? 480 : 240, easing: 'ease-out'});
-      if (on) { var r = b.getBoundingClientRect(); for (var i = 0; i < 6; i++) speck(make('img', {src: 'clover.png', width: 8 + Math.random() * 7, alt: ''}), r.left + 8, r.top + 4, Math.random() * 180 - 90, -130 - Math.random() * 130, Math.random() * 700 - 350, 750) }
-    }
-    if (window.sfx) sfx('pop');
-    try { if (works) { likes[id] = (await ask('/like', 'POST', {to: id, me: me(), on: on})).n; b.show() } }
-    catch (x) { // не вышло, возвращаем как было
-      if (on) delete liked[id]; else liked[id] = 1;
-      likes[id] = Math.max(0, (likes[id] || 0) + (on ? -1 : 1));
-      keep('liked', liked); b.show(); b.title = x.message;
-    }
-    wait = false;
-  };
-  b.show();
-  return b;
+function rate(id) {
+  var box = make('div', {className: 'under'}), wait = false;
+  function set(v) { // меняем сразу, сервер догонит
+    var n = (likes[id] || [0, 0]).slice(), was = liked[id] || 0;
+    if (was) n[was > 0 ? 0 : 1] = Math.max(0, n[was > 0 ? 0 : 1] - 1);
+    if (v) n[v > 0 ? 0 : 1]++;
+    likes[id] = n;
+    if (v) liked[id] = v; else delete liked[id];
+    keep('liked', liked); show();
+  }
+  function show() { up.show(); down.show() }
+  function button(v) {
+    var n = make('span'), b = make('button', {type: 'button', className: v > 0 ? 'like' : 'like no', ariaLabel: v > 0 ? 'Нравится' : 'Не нравится'}, make('i'), n);
+    b.show = function () { var on = liked[id] === v; n.textContent = (likes[id] || [0, 0])[v > 0 ? 0 : 1] || ''; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) };
+    b.onclick = async function () {
+      if (wait) return;
+      var was = liked[id] || 0, on = was !== v;
+      wait = true; b.title = '';
+      set(on ? v : 0);
+      if (!calm) juice(b, v, on);
+      if (window.sfx) sfx(v > 0 || !on ? 'pop' : 'thud');
+      try { if (works) { var r = await ask('/like', 'POST', {to: id, me: me(), v: on ? v : 0}); likes[id] = [r.n, r.d]; show() } }
+      catch (x) { set(was); b.title = x.message }
+      wait = false;
+    };
+    return b;
+  }
+  var up = button(1), down = button(-1);
+  box.append(up, down); show();
+  return box;
+}
+
+function juice(b, v, on) {
+  var i = b.firstChild, r = b.getBoundingClientRect(), k;
+  if (!on) { i.animate([{transform: 'scale(1.2)'}, {transform: 'scale(.6)'}, {transform: 'none'}], {duration: 240, easing: 'ease-out'}); return }
+  if (v > 0) {
+    i.animate([{transform: 'scale(.2) rotate(-200deg)'}, {transform: 'scale(1.7) rotate(15deg)', offset: .55}, {transform: 'none'}], {duration: 480, easing: 'ease-out'});
+    for (k = 0; k < 6; k++) speck(make('img', {src: 'clover.png', width: 8 + Math.random() * 7, alt: ''}), r.left + 8, r.top + 4, Math.random() * 180 - 90, -130 - Math.random() * 130, Math.random() * 700 - 350, 750);
+  } else { // вянет: вытянулся, обмяк, пара сухих листиков упала
+    i.style.transformOrigin = '15% 95%';
+    i.animate([{transform: 'scale(1, 1.35)'}, {transform: 'rotate(34deg) scale(1.15, .8)', offset: .4}, {transform: 'rotate(-8deg)', offset: .7}, {transform: 'none'}], {duration: 620, easing: 'ease-out'});
+    for (k = 0; k < 4; k++) { speck(make('span', {}, make('i', {className: 'dry'})), r.left + 12 + Math.random() * 10, r.top + 10, Math.random() * 70 - 35, -20 - Math.random() * 30, Math.random() * 400 - 200, 800) }
+  }
 }
 
 // ---- опросы, лежат в ленте вместе с новостями
@@ -275,34 +293,27 @@ function pollBox(p) {
 
 var dev = [];
 
-// готовность это росток: чем ближе к концу, тем выше, на 100 распускается клевер
-function sprout(done) {
-  var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), H = 150;
-  function put(t, a) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); s.append(e); return e }
-  s.setAttribute('viewBox', '0 0 90 176'); s.setAttribute('width', 90); s.setAttribute('height', 176); s.setAttribute('aria-hidden', 'true');
-  put('path', {d: 'M8 168 q18 -9 37 -5 q22 -5 38 5 v8 H8z', fill: '#5a4028', stroke: '#0b1405', 'stroke-width': 3});
-  var h = 8 + (H - 50) * done / 100, x = function (y) { return 45 + Math.sin(y / 21) * 7 }, d = 'M45 164', y;
-  for (y = 4; y <= h; y += 4) d += ' L' + x(y).toFixed(1) + ' ' + (164 - y);
-  put('path', {d: d, fill: 'none', stroke: '#0b1405', 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'});
-  put('path', {d: d, fill: 'none', stroke: '#5fa628', 'stroke-width': 4.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'});
-  for (y = 24, d = 1; y < h - 8; y += 19, d = -d) put('path', {d: 'M0 0 q8 -13 23 -7 q-5 14 -23 7z', fill: '#76c232', stroke: '#0b1405', 'stroke-width': 2.6, 'stroke-linejoin': 'round', transform: 'translate(' + x(y).toFixed(1) + ' ' + (164 - y) + ') scale(' + d + ' 1)'});
-  var z = 14 + done * .24, top = 164 - h;
-  s.setAttribute('viewBox', '0 ' + Math.max(0, top - z * 1.3 - 4) + ' 90 ' + (176 - Math.max(0, top - z * 1.3 - 4))); s.setAttribute('height', 176 - Math.max(0, top - z * 1.3 - 4));
-  put('image', {href: 'clover.png', width: z * 1.5, height: z * 1.75, x: x(h) - z * .75, y: top - z * 1.25});
-  return s;
+// готовность: клевер наливается зелёным снизу вверх
+function filled(done) {
+  var top = make('i'), cut = function (d) { return 'inset(' + (100 - d) + '% 0 0 0)' };
+  top.style.clipPath = cut(done);
+  filled.play = function () { if (!calm) top.animate([{clipPath: cut(0)}, {clipPath: cut(done)}], {duration: 500 + done * 9, easing: 'cubic-bezier(.3,.9,.4,1)'}) };
+  return make('i', {}, top);
 }
 
 function drawDev() {
   var L = byId('dev-list'), now = byId('dev-now'), k = JSON.stringify(dev) + !!token;
-  if (drawDev.was === k) { L.querySelectorAll('.like').forEach(function (b) { b.show() }); return }
+  if (drawDev.was === k) { return }
   drawDev.was = k;
   if (!dev.length) { now.replaceChildren(); L.replaceChildren(make('p', {textContent: 'Пока пусто. Скоро покажу, что делаю.'})); return }
   var a = dev[0];
-  now.replaceChildren(make('div', {className: 'grow'}, sprout(a.done), make('div', {}, make('b', {textContent: a.name}), make('p', {textContent: a.done < 100 ? 'готово на ' + a.done + '%' : 'готово!'}))));
+  now.replaceChildren(make('div', {className: 'grow'}, filled(a.done), make('div', {}, make('b', {textContent: a.name}), make('p', {textContent: a.done < 100 ? 'готово на ' + a.done + '%' : 'готово!'}))));
   L.replaceChildren(...dev.map(function (d) {
     var box = make('div', {className: 'post'}, make('b', {textContent: when(d.at)}), ' ', make('small', {textContent: d.name + ', ' + d.done + '%'}), rich(d.text, true));
     if (d.pic) box.append(make('img', {src: d.pic, alt: ''}));
-    box.append(make('div', {className: 'under'}, likeBtn(d.id), token ? killer('dev', d.id, box, function () { dev = dev.filter(function (o) { return o.id !== d.id }); drawDev() }) : ''));
+    var u = rate(d.id);
+    if (token) u.append(killer('dev', d.id, box, function () { dev = dev.filter(function (o) { return o.id !== d.id }); drawDev() }));
+    box.append(u);
     return box;
   }));
 }
@@ -353,7 +364,7 @@ function newsBox(n) {
   if (n.src) { var m = media(n); if (m) body.append(m) }
   else if (n.pic) body.append(make('img', {src: n.pic, alt: ''}));
   var box = make('div', {className: 'post news'}, make('div', {className: 'from'}, icon(n)), body);
-  body.append(make('div', {className: 'under'}, likeBtn(n.id)));
+  body.append(rate(n.id));
   if (token && !n.src) body.lastChild.append(killer('news', n.id, box, function () { own = own.filter(function (o) { return o.id !== n.id }) }));
   return box;
 }
@@ -414,7 +425,7 @@ if (TIKTOK) (function () {
 
 function commentBox(c) {
   var box = make('div', {className: 'post'}, make('b', {textContent: c.name}), ' ', make('small', {textContent: when(c.at)}), rich(c.text));
-  box.append(make('div', {className: 'under'}, likeBtn(c.id)));
+  box.append(rate(c.id));
   if (c.reply) box.append(make('div', {className: 'reply'}, make('b', {textContent: 'dristick: '}), c.reply));
   if (token) {
     var b = make('button', {type: 'button', className: 'link', textContent: 'ответить'});
@@ -546,8 +557,6 @@ byId('field-clear').onclick = async function () {
   if (!confirm('Убрать все клеверы с поляны? Вернуть не получится.')) return;
   try { await ask('/field', 'DELETE'); if (window.poliana) poliana({n: 0, c: []}); pull() } catch (x) { alert(x.message) }
 };
-
-byId('mini').onclick = function (e) { if (e.target.closest('button') && window.igraOn) igraOn() };
 
 // ---- вход для меня
 
