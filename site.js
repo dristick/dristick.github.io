@@ -12,54 +12,29 @@ function cart(cover) {
     make('img', {className: 'shell', src: 'cart-shell.webp', alt: '', draggable: false}));
 }
 
-// ---- база (Firestore через обычный fetch)
+// ---- сервер: комменты, идеи, новости и лента
 
-var token = '';
-var works = !!(FIREBASE.projectId && FIREBASE.apiKey);
-var DOCS = 'projects/' + FIREBASE.projectId + '/databases/(default)/documents';
-var API = 'https://firestore.googleapis.com/v1/';
+var token = '', works = !!SERVER;
 
-async function ask(url, method, body) {
+async function ask(path, method, body) {
   var h = {};
   if (body) h['Content-Type'] = 'application/json';
   if (token) h.Authorization = 'Bearer ' + token;
-  var r = await fetch(url + (url.includes('?') ? '&' : '?') + 'key=' + FIREBASE.apiKey, {method: method || 'GET', headers: h, body: body && JSON.stringify(body)});
+  var r;
+  try { r = await fetch(SERVER + path, {method: method || 'GET', headers: h, body: body && JSON.stringify(body)}) }
+  catch (e) { throw Error('не достучался до сервера, попробуй ещё раз') }
   var j = await r.json().catch(function () { return {} });
   if (r.status === 401 && token) throw Error('вход истёк, нажми "выйти" внизу и войди ещё раз');
-  if (!r.ok) throw Error(j.error && j.error.message || r.status);
+  if (!r.ok) throw Error(j.error || 'ошибка ' + r.status);
   return j;
 }
 
-function plain(d) {
-  var o = {id: d.name.split('/').pop()};
-  for (var k in d.fields) o[k] = d.fields[k].stringValue || d.fields[k].timestampValue || '';
-  return o;
+function add(what, data) {
+  if (works) return ask('/' + what, 'POST', data);
+  return Promise.resolve(Object.assign({id: 'x' + Math.random(), at: new Date().toISOString()}, data));
 }
-
-async function load(what, n) {
-  if (!works) return [];
-  var j = await ask(API + DOCS + '/' + what + '?pageSize=' + n + '&orderBy=' + encodeURIComponent('at desc'));
-  return (j.documents || []).map(plain);
-}
-
-async function add(what, data) {
-  var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), f = {};
-  if (works) {
-    for (var k in data) f[k] = {stringValue: data[k]};
-    await ask(API + DOCS + ':commit', 'POST', {writes: [{
-      update: {name: DOCS + '/' + what + '/' + id, fields: f},
-      updateTransforms: [{fieldPath: 'at', setToServerValue: 'REQUEST_TIME'}],
-      currentDocument: {exists: false}
-    }]});
-  }
-  return Object.assign({id: id, at: new Date().toISOString()}, data);
-}
-
-function del(what, id) { return ask(API + DOCS + '/' + what + '/' + id, 'DELETE') }
-
-function setReply(id, text) {
-  return ask(API + DOCS + '/comments/' + id + '?updateMask.fieldPaths=reply&currentDocument.exists=true', 'PATCH', {fields: {reply: {stringValue: text}}});
-}
+function del(what, id) { return ask('/' + what + '/' + id, 'DELETE') }
+function setReply(id, text) { return ask('/comments/' + id + '/reply', 'POST', {text: text}) }
 
 // ---- мелочи, которые двигаются
 
@@ -216,7 +191,7 @@ function newsBox(n) {
   var body = make('div', {className: 'body'}, make('b', {className: 'd', textContent: when(n.at || n.date)}));
   if (n.text) body.append(rich(n.text, true));
   if (n.src) { var m = media(n); if (m) body.append(m) }
-  else if (/^data:image\/jpeg;base64,/.test(n.pic || '')) body.append(make('img', {src: n.pic, alt: ''}));
+  else if (n.pic) body.append(make('img', {src: n.pic, alt: ''}));
   var box = make('div', {className: 'post news'}, make('div', {className: 'from'}, icon(n)), body);
   if (token && !n.src) body.append(killer('news', n.id, box, function () { own = own.filter(function (o) { return o.id !== n.id }) }));
   return box;
@@ -224,7 +199,7 @@ function newsBox(n) {
 
 function drawNews() {
   var seen = {}, N = byId('news-list'), first = !N.firstChild;
-  var all = own.concat(live || [], LENTA_OLD).filter(function (n) { return seen[n.id] ? false : seen[n.id] = true });
+  var all = own.concat(live || LENTA_OLD).filter(function (n) { return seen[n.id] ? false : seen[n.id] = true });
   all.sort(function (a, b) { return new Date(b.at || b.date) - new Date(a.at || a.date) });
   var list = all.slice(0, shown).map(function (n) {
     // коробку не трогаем, пока пост не поменялся, иначе видос собьётся
@@ -250,17 +225,24 @@ function unfold(b) {
 
 // раз в минуту смотрим, не вышло ли что новое
 async function pull() {
-  if (!LENTA || document.hidden) return;
+  if (!works) return;
   try {
-    var j = await (await fetch(LENTA)).json();
-    if (Array.isArray(j.items)) { live = j.items.filter(function (n) { return FROM[n.src] && /^https:\/\//.test(n.url) }); drawNews() }
-  } catch (e) { console.warn('лента не ответила', e) }
+    var j = await ask('/');
+    own = j.news;
+    var posts = j.items.filter(function (n) { return FROM[n.src] && /^https:\/\//.test(n.url) });
+    // если телега молчит, пусть остаются запасные посты
+    live = posts.some(function (n) { return n.src === 'tg' }) ? posts : posts.concat(LENTA_OLD);
+    drawNews(); drawComments(j.comments);
+  } catch (e) {
+    console.warn('сервер не ответил', e);
+    if (!drawComments.was) byId('comment-list').replaceChildren(make('p', {textContent: 'Комменты не загрузились, обнови страницу.'}));
+  }
 }
-setInterval(pull, 60000);
-document.addEventListener('visibilitychange', pull);
+setInterval(function () { if (!document.hidden) pull() }, 60000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) pull() });
 
 // тикток не отдаёт видосы списком, поэтому тут его собственный блок. грузим, только когда долистали
-if (TIKTOK) (function () {
+if (TIKTOK && !/^#setup=/.test(location.hash)) (function () {
   var url = 'https://www.tiktok.com/@' + TIKTOK, hole = make('div', {id: 'tt'});
   var link = make('a', {href: url, target: '_blank', rel: 'noopener', textContent: 'видосы в тиктоке'});
   byId('news-end').append(make('div', {className: 'post news'}, make('div', {className: 'from'}, icon({src: 'tt', url: url})), make('div', {className: 'body'}, make('b', {className: 'd', textContent: 'TikTok'}), link)), hole);
@@ -300,16 +282,16 @@ function ideaBox(c) {
   return box;
 }
 
-async function showAll() {
-  var C = byId('comment-list');
-  drawNews();
-  if (!works) { C.replaceChildren(make('p', {textContent: 'Пока никто не написал.'})); return }
-  load('news', 20).then(function (a) { own = a; drawNews() }).catch(console.warn);
-  load('comments', 60).then(function (a) {
-    C.replaceChildren(...(a.length ? a.map(commentBox) : [make('p', {textContent: 'Пока никто не написал.'})]));
-  }).catch(function () { C.replaceChildren(make('p', {textContent: 'Комменты не загрузились, обнови страницу.'})) });
-  if (token) load('ideas', 100).then(function (a) {
-    byId('idea-list').replaceChildren(make('b', {textContent: 'Прислали: ' + a.length}), ...a.map(ideaBox));
+function drawComments(a) {
+  var C = byId('comment-list'), k = JSON.stringify(a) + !!token;
+  if (k === drawComments.was || C.querySelector('form')) return;
+  drawComments.was = k;
+  C.replaceChildren(...(a.length ? a.map(commentBox) : [make('p', {textContent: 'Пока никто не написал.'})]));
+}
+
+function drawIdeas() {
+  ask('/ideas').then(function (j) {
+    byId('idea-list').replaceChildren(make('b', {textContent: 'Прислали: ' + j.ideas.length}), ...j.ideas.map(ideaBox));
   }).catch(function (e) { byId('idea-list').textContent = 'Идеи не открылись: ' + e.message });
 }
 
@@ -340,13 +322,13 @@ function sender(form, what, done) {
     if (Date.now() - last < 20000) { msg.textContent = 'не так быстро, подожди 20 секунд'; return }
     btn.disabled = true; msg.textContent = 'отправляю';
     try {
-      var c = await add(what, {name: name, text: text});
+      var c = await add(what, {name: name, text: text, site: box[2].value});
       box[1].value = '';
       try { localStorage.setItem('last', Date.now()); localStorage.setItem('nick', name) } catch (x) {}
       msg.textContent = works ? 'готово' : PREVIEW;
       done(c);
       pop(btn);
-    } catch (x) { msg.textContent = 'не отправилось, попробуй ещё раз' }
+    } catch (x) { msg.textContent = x.message }
     btn.disabled = false;
   };
   try { box[0].value = localStorage.getItem('nick') || '' } catch (x) {}
@@ -391,17 +373,41 @@ byId('in').onclick = function (e) {
   if (token) { location.reload(); return }
   byId('f-login').hidden = !byId('f-login').hidden;
 };
+
+// из пароля делаем длинный ключ прямо в браузере, сам пароль никуда не уходит
+async function strong(pass) {
+  var e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  var b = await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('dristick.github.io'), iterations: 400000}, k, 256);
+  return Array.from(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, '0') }).join('');
+}
+
+var code = (location.hash.match(/^#setup=(\w+)$/) || [])[1];
+if (code) { // одноразовая ссылка, чтобы задать пароль
+  history.replaceState(null, '', location.pathname);
+  var L = byId('f-login');
+  L.hidden = false;
+  L.prepend(make('p', {textContent: 'Придумай пароль, от 10 символов. Его знаешь только ты.'}));
+  byId('l-pass').autocomplete = byId('l-again').autocomplete = 'new-password';
+  byId('l-pass').minLength = 10;
+  byId('l-again').hidden = false; byId('l-again').required = true;
+  L.querySelector('button').textContent = 'сохранить пароль';
+  addEventListener('load', function () { L.scrollIntoView({block: 'center', behavior: 'instant'}); byId('l-pass').focus({preventScroll: true}) });
+}
+
 byId('f-login').onsubmit = async function (e) {
   e.preventDefault();
-  var msg = this.querySelector('.msg');
-  if (!works) { msg.textContent = 'сначала подключи базу'; return }
+  var msg = this.querySelector('.msg'), p = byId('l-pass').value;
+  if (!works) { msg.textContent = 'сервер ещё не подключён'; return }
+  if (code && p !== byId('l-again').value) { msg.textContent = 'пароли не совпали'; return }
+  msg.textContent = 'секунду';
   try {
-    var j = await ask('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword', 'POST', {email: byId('l-mail').value, password: byId('l-pass').value, returnSecureToken: true});
-    token = j.idToken; this.reset(); this.hidden = true;
+    token = (await ask(code ? '/setup' : '/login', 'POST', code ? {code: code, key: await strong(p)} : {key: await strong(p)})).token;
+    code = ''; msg.textContent = ''; this.reset(); this.hidden = true;
     byId('in').textContent = 'выйти'; document.body.classList.add('admin');
-    showAll(); byId('news').scrollIntoView();
-  } catch (x) { msg.textContent = 'почта или пароль не подходят' }
+    pull(); drawIdeas(); byId('news').scrollIntoView();
+  } catch (x) { msg.textContent = x.message }
 };
 
-showAll();
+drawNews();
+if (!works) drawComments([]);
 pull();

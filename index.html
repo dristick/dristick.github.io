@@ -85,8 +85,9 @@
   dristick, 2026. Фото холма Adrien Olichon, облако Nacho Rochon (Unsplash).
   <a href="#login" id="in">вход</a>
   <form id="f-login" hidden>
-    <input id="l-mail" type="email" placeholder="почта" aria-label="Почта" autocomplete="username" required>
+    <input class="hp" type="text" name="username" value="dristick" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
     <input id="l-pass" type="password" placeholder="пароль" aria-label="Пароль" autocomplete="current-password" required>
+    <input id="l-again" type="password" placeholder="ещё раз" aria-label="Пароль ещё раз" hidden>
     <button type="submit">войти</button> <span class="msg" role="status"></span>
   </form>
 </div>
