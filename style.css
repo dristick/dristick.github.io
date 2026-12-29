@@ -37,7 +37,7 @@ p { margin: 0 0 9px }
 .media iframe { aspect-ratio: 16/9 }
 .media video { max-height: 520px }
 #more { font-size: inherit }
-#tt blockquote { margin: 0 !important; max-width: 100% !important; min-width: 0 !important }
+#tt { display: block; width: 100%; border: 0 }
 .reply { margin: 6px 0 0 18px; padding-left: 9px; border-left: 3px solid #7d9a50; white-space: pre-line }
 .link { padding: 0; border: 0; background: none; color: #b00; font: 11px Verdana, "DejaVu Sans", Geneva, sans-serif; text-decoration: underline; cursor: pointer }
 

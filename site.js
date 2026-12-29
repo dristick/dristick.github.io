@@ -241,20 +241,12 @@ async function pull() {
 setInterval(function () { if (!document.hidden) pull() }, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) pull() });
 
-// тикток не отдаёт видосы списком, поэтому тут его собственный блок. грузим, только когда долистали
-if (TIKTOK && !/^#setup=/.test(location.hash)) (function () {
-  var url = 'https://www.tiktok.com/@' + TIKTOK, hole = make('div', {id: 'tt'});
-  var link = make('a', {href: url, target: '_blank', rel: 'noopener', textContent: 'видосы в тиктоке'});
-  byId('news-end').append(make('div', {className: 'post news'}, make('div', {className: 'from'}, icon({src: 'tt', url: url})), make('div', {className: 'body'}, make('b', {className: 'd', textContent: 'TikTok'}), link)), hole);
-  new IntersectionObserver(function (e, o) {
-    if (!e[0].isIntersecting) return;
-    o.disconnect();
-    var q = make('blockquote', {className: 'tiktok-embed', cite: url}, make('section'));
-    q.dataset.uniqueId = TIKTOK; q.dataset.embedType = 'creator';
-    var s = make('script', {async: true, src: 'https://www.tiktok.com/embed.js'});
-    s.onerror = function () { hole.remove() };
-    hole.append(q, s);
-  }, {rootMargin: '300px'}).observe(hole);
+// тикток не отдаёт видосы списком, поэтому тут его собственный блок в отдельной рамке
+if (TIKTOK) (function () {
+  var url = 'https://www.tiktok.com/@' + TIKTOK;
+  byId('news-end').append(make('div', {className: 'post news'}, make('div', {className: 'from'}, icon({src: 'tt', url: url})),
+    make('div', {className: 'body'}, make('b', {className: 'd', textContent: 'TikTok'}), make('a', {href: url, target: '_blank', rel: 'noopener', textContent: 'видосы в тиктоке'}))),
+    make('iframe', {id: 'tt', src: 'https://www.tiktok.com/embed/@' + TIKTOK, title: 'TikTok', loading: 'lazy', height: 480}));
 })();
 
 function commentBox(c) {
@@ -368,9 +360,12 @@ byId('f-news').onsubmit = async function (e) {
 
 // ---- вход для меня
 
+// если сайт засунули в рамку на чужой странице, вход прячем
+if (top !== self) byId('in').hidden = true;
+
 byId('in').onclick = function (e) {
   e.preventDefault();
-  if (token) { location.reload(); return }
+  if (token) { ask('/logout', 'POST', {}).catch(function () {}).then(function () { location.reload() }); return }
   byId('f-login').hidden = !byId('f-login').hidden;
 };
 
