@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>dristick</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="clover.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="page">
+
+<div id="stage" data-w="day">
+  <h1>dristick</h1>
+  <div id="zoom"><div id="view">
+    <div class="place on" id="p-day"><div class="sky" style="background-image:url(sky-day.jpg)"></div><img class="pic" src="ground-day.webp" alt=""><div class="plants" id="plants"></div></div>
+    <div class="place" id="p-night"><div class="sky" style="background-image:url(sky-night.jpg)"></div><button id="bob" type="button" aria-label="Боб"></button><img class="pic" src="ground-night.webp" alt="" style="pointer-events:none"><div class="plants" id="plants2"></div></div>
+    <div class="place" id="p-pool"></div>
+    <div class="place" id="p-yard"><div id="wins"></div></div>
+    <button id="door" type="button" aria-label="Дверь"></button>
+  </div></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="things"></div>
+  <div id="flash"></div><div id="big"></div>
+</div>
+
+<p id="menu"><a href="#news">новости</a> | <a href="#games">игры</a> | <a href="#comments">комменты</a> | <a href="#ideas">идеи</a> | <a href="#me">кто я</a></p>
+
+<div id="cols">
+<div id="main">
+
+  <div id="top"><h2 id="news">Новости</h2><button id="lamp" class="switch" type="button" aria-label="Выключить свет" title="свет"></button></div>
+  <form id="f-news" class="adm">
+    <textarea id="news-text" rows="5" maxlength="4000" placeholder="новость" aria-label="Текст новости" required></textarea>
+    <p><label for="news-pic">картинка:</label> <input id="news-pic" type="file" accept="image/*"></p>
+    <button type="submit">опубликовать</button> <span class="msg" role="status"></span>
+  </form>
+  <div id="news-list"></div>
+  <p><button id="more" class="link" type="button" hidden>показать ещё</button></p>
+  <div id="news-end"></div>
+
+  <h2 id="games">Игры</h2>
+  <div id="game-list"></div>
+
+  <h2 id="comments">Комменты</h2>
+  <form id="f-comment">
+    <p><input id="c-name" maxlength="30" placeholder="ник" aria-label="Ник" autocomplete="nickname" required></p>
+    <textarea id="c-text" rows="3" maxlength="1000" placeholder="текст" aria-label="Текст коммента" required></textarea>
+    <input class="hp" id="c-site" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p><button type="submit">отправить</button> <span class="msg" role="status"></span></p>
+  </form>
+  <div id="comment-list"></div>
+
+  <h2 id="ideas">Идеи</h2>
+  <p>Придумал что-то для игры или знаешь, что мне сделать дальше? Кидай сюда. Идеи вижу только я.</p>
+  <form id="f-idea">
+    <p><input id="i-name" maxlength="30" placeholder="ник" aria-label="Ник" autocomplete="nickname" required></p>
+    <textarea id="i-text" rows="4" maxlength="2000" placeholder="идея" aria-label="Идея" required></textarea>
+    <input class="hp" id="i-site" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p><button type="submit">кинуть идею</button> <span class="msg" role="status"></span></p>
+  </form>
+  <div id="idea-list" class="adm"></div>
+
+</div>
+<div id="side">
+
+  <h2 id="me">Кто я</h2>
+  <img src="photo.jpg" alt="Мой клевер на холме" width="200" height="199">
+  <p>Я dristick. Делаю всякие прикольные мега нафик классные игры.</p>
+
+  <h2>Я ещё тут</h2>
+  <ul id="links">
+    <li><a href="https://t.me/dristidev"><i style="background-image:url(telegram.webp)"></i>Telegram</a></li>
+    <li><a href="https://www.youtube.com/@dristidev16"><i style="background-image:url(tv.webp)"></i>YouTube</a></li>
+    <li><a href="https://www.tiktok.com/@dristi4ek"><i style="background-image:url(tiktok.webp)"></i>TikTok</a></li>
+    <li><a href="https://drist1ck.itch.io"><i style="background-image:url(itch.webp)"></i>itch.io</a></li>
+  </ul>
+  <p><img src="button.png" alt="кнопка dristick" width="88" height="31"></p>
+
+</div>
+<div id="hole"><button id="peek" type="button" aria-label="Боб"></button></div>
+</div>
+
+<div id="foot">
+  dristick, 2026. Фото холма Adrien Olichon, облако Nacho Rochon (Unsplash).
+  <a href="#login" id="in">вход</a>
+  <form id="f-login" hidden>
+    <input id="l-mail" type="email" placeholder="почта" aria-label="Почта" autocomplete="username" required>
+    <input id="l-pass" type="password" placeholder="пароль" aria-label="Пароль" autocomplete="current-password" required>
+    <button type="submit">войти</button> <span class="msg" role="status"></span>
+  </form>
+</div>
+
+</div>
+<script src="settings.js"></script>
+<script src="lenta-old.js"></script>
+<script src="site.js"></script>
+<script src="scene.js"></script>
+<script src="svet.js"></script>
+</body>
+</html>
