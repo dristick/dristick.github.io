@@ -48,7 +48,7 @@ function me() {
   }
   return v;
 }
-function keep(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)) || {}; localStorage.setItem(k, JSON.stringify(v)) } catch (e) { return {} } }
+function keep(k, v) { if (/-test/.test(SERVER)) k = 'test-' + k; try { if (v === undefined) return JSON.parse(localStorage.getItem(k)) || {}; localStorage.setItem(k, JSON.stringify(v)) } catch (e) { return {} } }
 
 // ---- мелочи, которые двигаются
 
@@ -110,36 +110,12 @@ document.querySelectorAll('#links a').forEach(function (a) {
   };
 });
 
-// Боб выглядывает внизу страницы и прячется, если подойти
-(function () {
-  var b = byId('peek'), t, near = false;
-  function soon(ms) {
-    clearTimeout(t);
-    t = setTimeout(function () { b.style.left = 50 + Math.random() * 24 + '%'; b.classList.add('up') }, ms);
-  }
-  function hide() {
-    if (!b.classList.contains('up')) return;
-    b.classList.remove('up');
-    if (window.sfx) sfx('thud');
-    soon(3500 + Math.random() * 4000);
-  }
-  new IntersectionObserver(function (e) {
-    near = e[0].isIntersecting;
-    if (near) soon(1200); else { clearTimeout(t); b.classList.remove('up') }
-  }).observe(byId('hole'));
-  b.onclick = hide;
-  addEventListener('pointermove', function (e) {
-    if (!near || e.pointerType !== 'mouse') return;
-    var r = b.getBoundingClientRect();
-    if (Math.hypot(e.clientX - r.left - 42, e.clientY - r.top - 30) < 95) hide();
-  }, {passive: true});
-})();
-
 // ---- вкладки: открыта только одна, остальное не мешает
 
 var TABS = ['news', 'games', 'dev', 'comments', 'ideas', 'me'], wide = matchMedia('(min-width: 641px)'), tab = '';
 
 function openTab(name, quiet) {
+  var sub = name.split('/'); name = sub[0]; sub = sub[1] || ''; // #games/имя это страница игры
   if (TABS.indexOf(name) < 0 || name === 'me' && wide.matches) name = 'news'; // на компе "кто я" и так сбоку
   var from = TABS.indexOf(tab), to = TABS.indexOf(name), menu = byId('menu');
   if (name !== tab) {
@@ -155,6 +131,7 @@ function openTab(name, quiet) {
       menu.querySelector('[aria-current] i').animate([{transform: 'none'}, {transform: 'translateY(2px) scale(1.15,.8)', offset: .2}, {transform: 'translateY(-11px) scale(.92,1.1) rotate(' + d / 2 + 'deg)', offset: .5}, {transform: 'translateY(0) scale(1.12,.86)', offset: .8}, {transform: 'none'}], {duration: 420});
     }
   }
+  if (name === 'games') openGame(sub, quiet);
   // если пролистал ниже кнопок, возвращаемся к началу вкладки
   var y = byId('stage').offsetTop + byId('stage').offsetHeight;
   if (!quiet && scrollY > y) scrollTo({top: y, behavior: 'instant'});
@@ -164,7 +141,7 @@ byId('menu').onclick = function (e) {
   if (!a) return;
   e.preventDefault();
   if (window.sfx) sfx('click');
-  if (a.hash.slice(1) !== tab) history.pushState(null, '', a.hash);
+  if (a.hash !== location.hash) history.pushState(null, '', a.hash);
   openTab(a.hash.slice(1));
 };
 // с шапки: открыть вкладку и доехать до неё
@@ -174,7 +151,6 @@ function goTab(name) {
 }
 addEventListener('popstate', function () { openTab(location.hash.slice(1), true) });
 wide.addEventListener('change', function () { if (tab === 'me') openTab('news', true) });
-openTab(location.hash.slice(1), true);
 
 // ---- вывод
 
@@ -401,19 +377,26 @@ async function pull() {
   try {
     var j = await ask('/');
     own = j.news; polls = j.polls; dev = j.dev; likes = j.likes;
-    if (window.poliana) poliana(j.field); else pull.field = j.field;
     var posts = j.items.filter(function (n) { return FROM[n.src] && /^https:\/\//.test(n.url) });
     // если телега молчит, пусть остаются запасные посты
     live = posts.some(function (n) { return n.src === 'tg' }) ? posts : posts.concat(LENTA_OLD);
     drawNews(); drawComments(j.comments); drawDev();
+    if (window.zoloto) zoloto(j.heroes || []); else pull.heroes = j.heroes;
     document.querySelectorAll('.like').forEach(function (b) { b.show() });
   } catch (e) {
     console.warn('сервер не ответил', e);
     if (!drawComments.was) byId('comment-list').replaceChildren(make('p', {textContent: 'Комменты не загрузились, обнови страницу.'}));
   }
 }
-setInterval(function () { if (!document.hidden) pull() }, 60000);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) pull() });
+setInterval(function () { if (!document.hidden) { pull(); here() } }, 60000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { pull(); here() } });
+
+// сколько людей сейчас на сайте
+function here() {
+  if (!works) return;
+  ask('/here', 'POST', {me: me()}).then(function (j) { if (window.svet) svet(j.n) }).catch(function () {});
+}
+addEventListener('load', here);
 
 // тикток не отдаёт видосы списком, поэтому тут его собственный блок в отдельной рамке
 if (TIKTOK) (function () {
@@ -462,16 +445,67 @@ function drawIdeas() {
   }).catch(function (e) { byId('idea-list').textContent = 'Идеи не открылись: ' + e.message });
 }
 
+// ---- игры: список и страница каждой
+
+function gameHash(g) { return '#games/' + g.id }
+function toGame(g) {
+  history.pushState(null, '', g ? gameHash(g) : '#games');
+  openTab(location.hash.slice(1));
+}
+// обычная ссылка, но без перезагрузки
+function inner(a, g) { a.onclick = function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (window.sfx) sfx('click'); toGame(g) }; return a }
+function getBtn(g) {
+  return g.url ? make('a', {className: 'get', href: g.url, target: '_blank', rel: 'noopener', textContent: g.url.includes('itch.io') ? 'скачать на itch.io' : 'открыть'}) : make('b', {textContent: 'в разработке'});
+}
+
 byId('game-list').append(...GAMES.map(function (g) {
-  var c = cart(g.cover);
-  c.title = 'продуть картридж';
-  c.onclick = function () { blow(c) };
+  var c = cart(g.cover), busy = false;
   tilt(c);
+  c.title = 'открыть';
+  c.onclick = function () { if (busy) return; busy = true; blow(c); setTimeout(function () { busy = false; toGame(g) }, calm ? 0 : 430) };
   return make('div', {className: 'game'}, c,
-    make('p', {}, make('b', {textContent: g.name})), make('p', {textContent: g.text}),
-    make('p', {}, g.url ? make('a', {href: g.url, textContent: g.url.includes('itch.io') ? 'скачать на itch.io' : 'открыть'}) : 'в разработке'),
+    make('p', {}, inner(make('a', {className: 'gname', href: gameHash(g), textContent: g.name}), g)), make('p', {textContent: g.text}),
+    make('p', {}, inner(make('a', {href: gameHash(g), textContent: 'открыть страницу игры'}), g)),
     make('small', {textContent: g.info || ''}));
 }));
+
+function openGame(id, quiet) {
+  var g = GAMES.find(function (x) { return x.id === id }), P = byId('game-page');
+  byId('games').hidden = byId('game-list').hidden = !!g;
+  P.hidden = !g;
+  document.title = g ? g.name + ', dristick' : document.title.replace(/^.*, dristick/, 'dristick');
+  if (!g) { P.replaceChildren(); openGame.id = ''; return }
+  if (openGame.id === id) return;
+  openGame.id = id;
+  var c = cart(g.cover), shots = g.shots || [];
+  tilt(c); c.title = 'продуть картридж'; c.onclick = function () { blow(c); dispatchEvent(new CustomEvent('produl', {detail: c})) };
+  P.replaceChildren(
+    make('p', {className: 'back'}, inner(make('a', {href: '#games', textContent: 'все игры'}), null)),
+    make('h2', {textContent: g.name}),
+    make('div', {className: 'game top'}, c, make('p', {textContent: g.text}), make('p', {}, getBtn(g)), make('small', {textContent: g.info || ''})));
+  if (shots.length) P.append(make('h3', {textContent: 'Скрины'}), make('div', {className: 'shots'}, ...shots.map(function (s, i) {
+    var b = make('button', {type: 'button', ariaLabel: 'Скрин ' + (i + 1)}, make('img', {src: s, alt: '', loading: 'lazy'}));
+    b.onclick = function () { zoomShot(shots, i, b) };
+    return b;
+  })));
+  if (g.about) P.append(make('h3', {textContent: 'Про что'}), ...g.about.map(function (t) { return make('p', {textContent: t}) }));
+  if (g.keys) P.append(make('h3', {textContent: 'Управление'}), make('table', {className: 'keys'}, make('tbody', {}, ...g.keys.map(function (k) { return make('tr', {}, make('th', {textContent: k[0]}), make('td', {textContent: k[1]})) }))));
+  if (!quiet && !calm) c.animate([{transform: 'translateY(-70px) rotate(-7deg)', opacity: 0}, {transform: 'translateY(6px) rotate(2deg)', opacity: 1, offset: .6}, {transform: 'none'}], {duration: 420, easing: 'ease-out'});
+}
+
+// скрин на весь экран: тык листает, мимо или Esc закрывает
+function zoomShot(all, i, from) {
+  var im = make('img', {alt: ''}), n = make('span'), d = make('div', {id: 'shot'}, im, n, make('button', {type: 'button', textContent: 'закрыть'}));
+  function show(k) { i = (k + all.length) % all.length; im.src = all[i]; n.textContent = (i + 1) + ' из ' + all.length }
+  function off() { d.remove(); removeEventListener('keydown', key); if (from) from.focus() }
+  function key(e) { if (e.key === 'Escape') off(); if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1) }
+  d.onclick = function (e) { if (e.target === im) show(i + 1); else off() };
+  addEventListener('keydown', key);
+  show(i); document.body.append(d); d.lastChild.focus();
+  if (!calm) im.animate([{transform: 'scale(.86)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 170, easing: 'ease-out'});
+}
+
+openTab(location.hash.slice(1), true);
 
 // ---- формы
 
@@ -551,11 +585,6 @@ byId('f-dev').onsubmit = async function (e) {
     if (f) d.pic = await squeeze(f);
     dev.unshift(await ask('/dev', 'POST', d)); byId('dev-text').value = ''; byId('dev-pic').value = ''; msg.textContent = 'готово'; drawDev();
   } catch (x) { msg.textContent = 'не вышло: ' + x.message }
-};
-
-byId('field-clear').onclick = async function () {
-  if (!confirm('Убрать все клеверы с поляны? Вернуть не получится.')) return;
-  try { await ask('/field', 'DELETE'); if (window.poliana) poliana({n: 0, c: []}); pull() } catch (x) { alert(x.message) }
 };
 
 // ---- вход для меня

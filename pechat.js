@@ -100,17 +100,7 @@
       }
       if (/[!?]$/.test(came)) box.animate([{transform: 'none'}, {transform: 'translate(-3px,1px) rotate(-.4deg)'}, {transform: 'translate(3px,-1px) rotate(.4deg)'}, {transform: 'translate(-2px,0)'}, {transform: 'none'}], {duration: 220});
       if (!came.trim()) return;
-      if (/(^|[^а-яё])боб$/.test(word)) hello();
       if (/клевер$|clover$/.test(word)) pop(box);
-    }
-
-    // если написать про Боба, он услышит
-    function hello() {
-      if (box.querySelector('.heard')) return;
-      var h = make('div', {className: 'heard'}, make('i'));
-      box.append(h);
-      if (window.sfx) sfx('thud');
-      h.firstChild.animate([{transform: 'translateY(102%)'}, {transform: 'none', offset: .2, easing: 'linear'}, {transform: 'none', offset: .88, easing: 'ease-in'}, {transform: 'translateY(102%)'}], {duration: 2600, easing: 'ease-out'}).onfinish = function () { h.remove() };
     }
 
     // когда поле очищают или заполняют из кода

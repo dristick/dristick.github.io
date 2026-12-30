@@ -1,30 +1,43 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-w="day">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://site.dristick.workers.dev https://*.telesco.pe https://*.cdn-telegram.org https://i.ytimg.com; media-src https://*.telesco.pe https://*.cdn-telegram.org; connect-src https://site.dristick.workers.dev; frame-src https://www.youtube-nocookie.com https://www.tiktok.com; form-action 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://site.dristick.workers.dev https://*.telesco.pe https://*.cdn-telegram.org https://i.ytimg.com https://img.itch.zone; media-src https://*.telesco.pe https://*.cdn-telegram.org; connect-src https://site.dristick.workers.dev; frame-src https://www.youtube-nocookie.com https://www.tiktok.com; form-action 'self'; base-uri 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>dristick</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7d9a50">
+<meta name="description" content="Делаю всякие прикольные мега нафик классные игры.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dristick">
+<meta property="og:title" content="dristick, мои игры">
+<meta property="og:description" content="Делаю всякие прикольные мега нафик классные игры. Заходи в дверь, там ещё места.">
+<meta property="og:url" content="https://dristick.github.io/">
+<meta property="og:image" content="https://dristick.github.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="ikonka.png">
 <link rel="icon" href="clover.png">
-<link rel="stylesheet" href="style.css?v=2612291833">
+<link rel="stylesheet" href="style.css?v=2612301034">
 </head>
 <body>
+<div id="bgs"><i class="day on"></i><i class="night"></i><i class="pool"></i><i class="yard"></i></div>
 <div id="page">
 
 <div id="stage" data-w="day">
   <h1>dristick</h1>
   <div id="zoom"><div id="view">
     <div class="place on" id="p-day"><div class="sky" style="background-image:url(sky-day.jpg)"></div><img class="pic" src="ground-day.webp" alt=""></div>
-    <div class="place" id="p-night"><div class="sky" style="background-image:url(sky-night.jpg)"></div><button id="bob" type="button" aria-label="Боб"></button><img class="pic" src="ground-night.webp" alt="" style="pointer-events:none"></div>
+    <div class="place" id="p-night"><div class="sky" style="background-image:url(sky-night.jpg)"></div><img class="pic" src="ground-night.webp" alt="" style="pointer-events:none"></div>
     <div class="place" id="p-pool"></div>
     <div class="place" id="p-yard"><div id="wins"></div></div>
     <button id="door" type="button" aria-label="Дверь"></button>
   </div></div>
   <canvas id="fx" aria-hidden="true"></canvas>
-  <p id="count"></p>
+  <button id="hud" type="button" hidden></button><p id="here"></p>
   <div id="things"></div>
-  <div id="flash"></div><div id="big"></div>
+  <div id="flash"></div>
 </div>
 
 <nav id="menu">
@@ -48,7 +61,7 @@
     <p><label for="news-pic">картинка:</label> <input id="news-pic" type="file" accept="image/*"></p>
     <button type="submit">опубликовать</button> <span class="msg" role="status"></span>
   </form>
-  <p class="adm"><button id="poll-open" class="link" type="button">сделать опрос</button> <button id="field-clear" class="link" type="button">очистить поляну</button></p>
+  <p class="adm"><button id="poll-open" class="link" type="button">сделать опрос</button></p>
   <form id="f-poll" class="adm" hidden>
     <input id="poll-q" maxlength="200" placeholder="вопрос" aria-label="Вопрос" required>
     <textarea id="poll-o" rows="4" maxlength="700" placeholder="варианты, каждый с новой строки, до 8 штук" aria-label="Варианты" required></textarea>
@@ -62,6 +75,7 @@
   <section class="tab" id="tab-games">
   <h2 id="games">Игры</h2>
   <div id="game-list"></div>
+  <div id="game-page" hidden></div>
 
   </section>
   <section class="tab" id="tab-dev">
@@ -105,6 +119,8 @@
   <img src="photo.jpg" alt="Мой клевер на холме" width="200" height="199">
   <p>Я dristick. Делаю всякие прикольные мега нафик классные игры.</p>
 
+  <div id="gold"></div>
+
   <h2>Я ещё тут</h2>
   <ul id="links">
     <li><a href="https://t.me/dristidev"><i style="background-image:url(telegram.webp)"></i>Telegram</a></li>
@@ -115,7 +131,6 @@
   <p><img src="button.png" alt="кнопка dristick" width="88" height="31"></p>
 
 </div>
-<div id="hole"><button id="peek" type="button" aria-label="Боб"></button></div>
 </div>
 
 <div id="foot">
@@ -130,11 +145,14 @@
 </div>
 
 </div>
-<script src="settings.js?v=2612291833"></script>
-<script src="lenta-old.js?v=2612291833"></script>
-<script src="site.js?v=2612291833"></script>
-<script src="pechat.js?v=2612291833"></script>
-<script src="scene.js?v=2612291833"></script>
-<script src="svet.js?v=2612291833"></script>
+<script src="settings.js?v=2612301034"></script>
+<script src="lenta-old.js?v=2612301034"></script>
+<script src="site.js?v=2612301034"></script>
+<script src="pechat.js?v=2612301034"></script>
+<script src="voda.js?v=2612301034"></script>
+<script src="scene.js?v=2612301034"></script>
+<script src="svet.js?v=2612301034"></script>
+<script src="sneg.js?v=2612301034"></script>
+<script src="zoloto.js?v=2612301034"></script>
 </body>
 </html>
